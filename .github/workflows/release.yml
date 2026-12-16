@@ -106,4 +106,10 @@ jobs:
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "$DMG" "$DMG.sha256" --title "Shade $VERSION" --generate-notes --verify-tag
+        # A release made on GitHub's website creates its tag first, so the release can already exist.
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$DMG" "$DMG.sha256" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$DMG" "$DMG.sha256" --title "Shade $VERSION" --generate-notes --verify-tag
+          fi
