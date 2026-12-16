@@ -1,34 +1,13 @@
 import SwiftUI
 
-/// Shows either what the modifier symbols mean or the app's options, with a button to switch.
+/// What the modifier symbols mean, followed by the app's options.
 struct PreferencesFooter: View {
     let model: PreferencesModel
-    @State private var showsOptions = false
 
     var body: some View {
-        HStack(spacing: 12) {
-            ZStack {
-                if showsOptions {
-                    OptionsRow(model: model)
-                        .transition(.move(edge: .trailing).combined(with: .opacity))
-                } else {
-                    ModifierLegend()
-                        .transition(.move(edge: .leading).combined(with: .opacity))
-                }
-            }
-            .frame(maxWidth: .infinity, minHeight: 56)
-
-            Button {
-                withAnimation(.snappy) { showsOptions.toggle() }
-            } label: {
-                Image(systemName: showsOptions ? "keyboard" : "gearshape")
-                    .frame(width: 20, height: 20)
-                    .contentTransition(.symbolEffect(.replace))
-            }
-            .buttonStyle(.glass)
-            .buttonBorderShape(.circle)
-            .help(showsOptions ? Text("Show modifier keys") : Text("Show options"))
-            .accessibilityLabel(showsOptions ? Text("Show modifier keys") : Text("Show options"))
+        VStack(spacing: 16) {
+            ModifierLegend()
+            OptionsCard(model: model)
         }
     }
 }
@@ -52,7 +31,7 @@ private struct ModifierLegend: View {
     }
 }
 
-private struct OptionsRow: View {
+private struct OptionsCard: View {
     let model: PreferencesModel
 
     var body: some View {
@@ -75,5 +54,7 @@ private struct OptionsRow: View {
             Button("Restore Defaults…") { model.restoreDefaults() }
                 .buttonStyle(.glassProminent)
         }
+        .padding(16)
+        .background(.quinary.opacity(0.7), in: .rect(cornerRadius: 20))
     }
 }

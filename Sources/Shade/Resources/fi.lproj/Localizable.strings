@@ -35,8 +35,6 @@
 "Option" = "Optio";
 "Control" = "Ctrl";
 "Shift" = "Vaihto";
-"Show modifier keys" = "Näytä muuntonäppäimet";
-"Show options" = "Näytä valinnat";
 "Launch Shade at login" = "Avaa Shade kirjauduttaessa";
 "Run Shade" = "Käytä Shadea";
 "in the menu bar" = "valikkorivillä";
