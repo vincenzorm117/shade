@@ -55,3 +55,5 @@
 "Shade needs your permission to move windows" = "Shade tarvitsee luvan siirtää ikkunoita";
 "Turn on Shade under Privacy & Security › Accessibility in System Settings. Until then, its shortcuts can't do anything." = "Ota Shade käyttöön Järjestelmäasetuksissa kohdassa Tietosuoja ja suojaus › Käyttöapu. Sitä ennen pikanäppäimet eivät toimi.";
 "Open System Settings" = "Avaa Järjestelmäasetukset";
+"Drag Shade into the Accessibility list" = "Vedä Shade Käyttöapu-luetteloon";
+"Or drag this icon into the Accessibility list. If Shade is already listed but still doesn't work, remove it with – and drag it in again." = "Tai vedä tämä kuvake Käyttöapu-luetteloon. Jos Shade on jo luettelossa mutta ei silti toimi, poista se –-painikkeella ja vedä se uudelleen.";

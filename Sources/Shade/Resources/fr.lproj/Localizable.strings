@@ -55,3 +55,5 @@
 "Shade needs your permission to move windows" = "Shade a besoin de votre autorisation pour déplacer les fenêtres";
 "Turn on Shade under Privacy & Security › Accessibility in System Settings. Until then, its shortcuts can't do anything." = "Activez Shade dans Confidentialité et sécurité › Accessibilité, dans Réglages Système. D'ici là, ses raccourcis n'auront aucun effet.";
 "Open System Settings" = "Ouvrir Réglages Système";
+"Drag Shade into the Accessibility list" = "Faites glisser Shade dans la liste Accessibilité";
+"Or drag this icon into the Accessibility list. If Shade is already listed but still doesn't work, remove it with – and drag it in again." = "Ou faites glisser cette icône dans la liste Accessibilité. Si Shade y figure déjà mais ne fonctionne toujours pas, retirez-le avec – puis faites-le glisser à nouveau.";

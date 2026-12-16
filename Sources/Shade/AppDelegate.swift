@@ -29,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Opening Shade again is the way back in when it runs without a menu.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         preferences?.show()
+        accessibilityPrompt.showIfNeeded()
         return false
     }
 }
