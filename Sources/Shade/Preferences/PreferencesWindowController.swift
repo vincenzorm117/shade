@@ -3,7 +3,7 @@ import AppKit
 @MainActor
 final class PreferencesWindowController {
     private let model: PreferencesModel
-    private lazy var window = GlassWindow(
+    private lazy var window = FrostedWindow(
         title: "Shade \(Bundle.main.shortVersion)", content: PreferencesView(model: model)
     )
 

@@ -5,12 +5,12 @@ import WindowKit
 /// Asks for the Accessibility permission and disappears by itself once it is granted.
 @MainActor
 final class AccessibilityPrompt {
-    private var window: GlassWindow?
+    private var window: FrostedWindow?
     private var timer: Timer?
 
     func showIfNeeded() {
         guard !Accessibility.isTrusted, window == nil else { return }
-        let window = GlassWindow(title: "Shade", content: AccessibilityPromptView {
+        let window = FrostedWindow(title: "Shade", content: AccessibilityPromptView {
             Accessibility.requestAccess()
             Accessibility.openSettings()
         })
