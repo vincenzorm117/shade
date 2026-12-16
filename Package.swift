@@ -14,7 +14,7 @@ let package = Package(
     targets: [
         .target(name: "HotKeyKit"),
         .target(name: "WindowKit"),
-        .target(name: "ShadeCore", dependencies: ["HotKeyKit"]),
+        .target(name: "ShadeCore"),
         .executableTarget(
             name: "Shade",
             dependencies: ["HotKeyKit", "WindowKit", "ShadeCore"],
@@ -22,6 +22,6 @@ let package = Package(
         ),
         .testTarget(name: "HotKeyKitTests", dependencies: ["HotKeyKit"]),
         .testTarget(name: "WindowKitTests", dependencies: ["WindowKit"]),
-        .testTarget(name: "ShadeCoreTests", dependencies: ["ShadeCore"]),
+        .testTarget(name: "ShadeCoreTests", dependencies: ["ShadeCore", "HotKeyKit"]),
     ]
 )
