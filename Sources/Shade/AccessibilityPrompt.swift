@@ -7,17 +7,34 @@ import WindowKit
 final class AccessibilityPrompt {
     private var window: FrostedWindow?
     private var timer: Timer?
+    private var activationObserver: NSObjectProtocol?
 
     func showIfNeeded() {
         guard !Accessibility.isTrusted, window == nil else { return }
-        let window = FrostedWindow(title: "Shade", content: AccessibilityPromptView {
-            Accessibility.requestAccess()
-            Accessibility.openSettings()
+        let window = FrostedWindow(title: "Shade", content: AccessibilityPromptView { [weak self] in
+            self?.openSettings()
         })
+        // Stays above System Settings, so that the icon can be dragged into it.
+        window.level = .floating
         self.window = window
         window.present()
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.closeIfTrusted() }
+        }
+        activationObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.closeIfTrusted() }
+        }
+    }
+
+    private func openSettings() {
+        Accessibility.requestAccess()
+        Accessibility.openSettings()
+        // Moves aside, so that it doesn't cover the list in System Settings.
+        if let window, let screen = window.screen ?? NSScreen.main {
+            let visible = screen.visibleFrame
+            window.setFrameOrigin(NSPoint(x: visible.minX + 40, y: visible.midY - window.frame.height / 2))
         }
     }
 
@@ -25,6 +42,10 @@ final class AccessibilityPrompt {
         guard Accessibility.isTrusted else { return }
         timer?.invalidate()
         timer = nil
+        if let activationObserver {
+            NotificationCenter.default.removeObserver(activationObserver)
+        }
+        activationObserver = nil
         window?.close()
         window = nil
     }
@@ -38,6 +59,9 @@ struct AccessibilityPromptView: View {
             Image(nsImage: NSApp.applicationIconImage)
                 .resizable()
                 .frame(width: 72, height: 72)
+                // Dropping the app itself into the Accessibility list adds it there.
+                .onDrag { NSItemProvider(object: Bundle.main.bundleURL as NSURL) }
+                .help(Text("Drag Shade into the Accessibility list"))
                 .accessibilityHidden(true)
             Text("Shade needs your permission to move windows")
                 .font(.title3.bold())
@@ -50,6 +74,10 @@ struct AccessibilityPromptView: View {
                 .controlSize(.large)
                 .keyboardShortcut(.defaultAction)
                 .padding(.top, 4)
+            Text("Or drag this icon into the Accessibility list. If Shade is already listed but still doesn't work, remove it with – and drag it in again.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .multilineTextAlignment(.center)
         .padding(.horizontal, 32)
