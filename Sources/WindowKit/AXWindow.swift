@@ -48,14 +48,14 @@ public struct AXWindow: MovableWindow {
         Self.copyAttribute(attribute, of: element) as? String
     }
 
-    private func read<T>(_ attribute: String, as type: AXValueType, into result: inout T) -> Bool {
+    private func read<T: BitwiseCopyable>(_ attribute: String, as type: AXValueType, into result: inout T) -> Bool {
         guard let value = Self.copyAttribute(attribute, of: element),
               CFGetTypeID(value) == AXValueGetTypeID()
         else { return false }
         return AXValueGetValue(value as! AXValue, type, &result)
     }
 
-    private func write<T>(_ attribute: String, _ type: AXValueType, _ newValue: T) {
+    private func write<T: BitwiseCopyable>(_ attribute: String, _ type: AXValueType, _ newValue: T) {
         var newValue = newValue
         guard let value = AXValueCreate(type, &newValue) else { return }
         AXUIElementSetAttributeValue(element, attribute as CFString, value)

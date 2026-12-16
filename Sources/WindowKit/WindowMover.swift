@@ -57,8 +57,7 @@ public enum WindowMover {
         } else if actual.maxX > bounds.maxX {
             request.origin.x = bounds.maxX - actual.width
         }
-        // The bottom edge wins for windows taller than the bounds only if the top still fits,
-        // so a title bar never ends up out of reach above the screen.
+        // Checking the top edge last keeps the title bar reachable if the window is too tall.
         if actual.maxY > bounds.maxY {
             request.origin.y = bounds.maxY - actual.height
         }
