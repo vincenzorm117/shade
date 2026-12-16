@@ -1,0 +1,59 @@
+"Center" = "Centrar";
+"Fullscreen" = "Pantalla completa";
+"Left Half" = "Mitad izquierda";
+"Right Half" = "Mitad derecha";
+"Top Half" = "Mitad superior";
+"Bottom Half" = "Mitad inferior";
+"Upper Left" = "Arriba a la izquierda";
+"Lower Left" = "Abajo a la izquierda";
+"Upper Right" = "Arriba a la derecha";
+"Lower Right" = "Abajo a la derecha";
+"Next Display" = "Pantalla siguiente";
+"Previous Display" = "Pantalla anterior";
+"Next Third" = "Tercio siguiente";
+"Previous Third" = "Tercio anterior";
+"Make Larger" = "Agrandar";
+"Make Smaller" = "Reducir";
+"Undo" = "Deshacer";
+"Redo" = "Rehacer";
+
+"About Shade" = "Acerca de Shade";
+"Disable" = "Desactivar";
+"for an hour" = "durante una hora";
+"for %@" = "en %@";
+"Preferences…" = "Preferencias…";
+"Quit Shade" = "Salir de Shade";
+"Close" = "Cerrar";
+
+"Click to record" = "Clic para grabar";
+"Enter shortcut" = "Pulsa el atajo";
+"Stop recording" = "Detener";
+"Use existing" = "Usar el actual";
+"Clear shortcut" = "Borrar atajo";
+
+"Command" = "Comando";
+"Option" = "Opción";
+"Control" = "Control";
+"Shift" = "Mayúsculas";
+"Show modifier keys" = "Mostrar teclas modificadoras";
+"Show options" = "Mostrar opciones";
+"Launch Shade at login" = "Abrir Shade al iniciar sesión";
+"Run Shade" = "Ejecutar Shade";
+"in the menu bar" = "en la barra de menús";
+"in the background" = "en segundo plano";
+"Restore Defaults…" = "Restaurar valores…";
+
+"%@ is already in use" = "%@ ya está en uso";
+"Another Shade action uses this shortcut. Choose a different one, or clear the other action's shortcut first." = "Otra acción de Shade usa este atajo. Elige uno distinto o borra antes el atajo de la otra acción.";
+"macOS uses this shortcut. To use it in Shade, first change it under Keyboard › Keyboard Shortcuts in System Settings." = "macOS usa este atajo. Para usarlo en Shade, cámbialo antes en Teclado › Funciones rápidas de teclado, en Ajustes del Sistema.";
+"Restore the default shortcuts?" = "¿Restaurar los atajos originales?";
+"This replaces all of your custom shortcuts." = "Se sustituirán todos tus atajos personalizados.";
+"Restore Defaults" = "Restaurar";
+"Run Shade without a menu?" = "¿Ejecutar Shade sin menú?";
+"Shade will keep working in the background. To get back to this window, open Shade again from the Applications folder." = "Shade seguirá funcionando en segundo plano. Para volver a esta ventana, abre Shade otra vez desde la carpeta Aplicaciones.";
+"OK" = "Aceptar";
+"Cancel" = "Cancelar";
+
+"Shade needs your permission to move windows" = "Shade necesita tu permiso para mover ventanas";
+"Turn on Shade under Privacy & Security › Accessibility in System Settings. Until then, its shortcuts can't do anything." = "Activa Shade en Privacidad y seguridad › Accesibilidad, en Ajustes del Sistema. Hasta entonces, sus atajos no harán nada.";
+"Open System Settings" = "Abrir Ajustes del Sistema";

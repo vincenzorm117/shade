@@ -1,0 +1,59 @@
+"Center" = "Center";
+"Fullscreen" = "Fullscreen";
+"Left Half" = "Left Half";
+"Right Half" = "Right Half";
+"Top Half" = "Top Half";
+"Bottom Half" = "Bottom Half";
+"Upper Left" = "Upper Left";
+"Lower Left" = "Lower Left";
+"Upper Right" = "Upper Right";
+"Lower Right" = "Lower Right";
+"Next Display" = "Next Display";
+"Previous Display" = "Previous Display";
+"Next Third" = "Next Third";
+"Previous Third" = "Previous Third";
+"Make Larger" = "Make Larger";
+"Make Smaller" = "Make Smaller";
+"Undo" = "Undo";
+"Redo" = "Redo";
+
+"About Shade" = "About Shade";
+"Disable" = "Disable";
+"for an hour" = "for an hour";
+"for %@" = "for %@";
+"Preferences…" = "Preferences…";
+"Quit Shade" = "Quit Shade";
+"Close" = "Close";
+
+"Click to record" = "Click to record";
+"Enter shortcut" = "Enter shortcut";
+"Stop recording" = "Stop recording";
+"Use existing" = "Use existing";
+"Clear shortcut" = "Clear shortcut";
+
+"Command" = "Command";
+"Option" = "Option";
+"Control" = "Control";
+"Shift" = "Shift";
+"Show modifier keys" = "Show modifier keys";
+"Show options" = "Show options";
+"Launch Shade at login" = "Launch Shade at login";
+"Run Shade" = "Run Shade";
+"in the menu bar" = "in the menu bar";
+"in the background" = "in the background";
+"Restore Defaults…" = "Restore Defaults…";
+
+"%@ is already in use" = "%@ is already in use";
+"Another Shade action uses this shortcut. Choose a different one, or clear the other action's shortcut first." = "Another Shade action uses this shortcut. Choose a different one, or clear the other action's shortcut first.";
+"macOS uses this shortcut. To use it in Shade, first change it under Keyboard › Keyboard Shortcuts in System Settings." = "macOS uses this shortcut. To use it in Shade, first change it under Keyboard › Keyboard Shortcuts in System Settings.";
+"Restore the default shortcuts?" = "Restore the default shortcuts?";
+"This replaces all of your custom shortcuts." = "This replaces all of your custom shortcuts.";
+"Restore Defaults" = "Restore Defaults";
+"Run Shade without a menu?" = "Run Shade without a menu?";
+"Shade will keep working in the background. To get back to this window, open Shade again from the Applications folder." = "Shade will keep working in the background. To get back to this window, open Shade again from the Applications folder.";
+"OK" = "OK";
+"Cancel" = "Cancel";
+
+"Shade needs your permission to move windows" = "Shade needs your permission to move windows";
+"Turn on Shade under Privacy & Security › Accessibility in System Settings. Until then, its shortcuts can't do anything." = "Turn on Shade under Privacy & Security › Accessibility in System Settings. Until then, its shortcuts can't do anything.";
+"Open System Settings" = "Open System Settings";

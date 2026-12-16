@@ -1,0 +1,59 @@
+"Center" = "Keskitä";
+"Fullscreen" = "Koko näyttö";
+"Left Half" = "Vasen puolisko";
+"Right Half" = "Oikea puolisko";
+"Top Half" = "Yläpuolisko";
+"Bottom Half" = "Alapuolisko";
+"Upper Left" = "Vasen yläkulma";
+"Lower Left" = "Vasen alakulma";
+"Upper Right" = "Oikea yläkulma";
+"Lower Right" = "Oikea alakulma";
+"Next Display" = "Seuraava näyttö";
+"Previous Display" = "Edellinen näyttö";
+"Next Third" = "Seuraava kolmannes";
+"Previous Third" = "Edellinen kolmannes";
+"Make Larger" = "Suurenna";
+"Make Smaller" = "Pienennä";
+"Undo" = "Kumoa";
+"Redo" = "Tee uudelleen";
+
+"About Shade" = "Tietoja: Shade";
+"Disable" = "Poista käytöstä";
+"for an hour" = "tunnin ajaksi";
+"for %@" = "ohjelmassa %@";
+"Preferences…" = "Asetukset…";
+"Quit Shade" = "Lopeta Shade";
+"Close" = "Sulje";
+
+"Click to record" = "Nauhoita klikkaamalla";
+"Enter shortcut" = "Paina pikanäppäintä";
+"Stop recording" = "Lopeta";
+"Use existing" = "Käytä nykyistä";
+"Clear shortcut" = "Poista pikanäppäin";
+
+"Command" = "Komento";
+"Option" = "Optio";
+"Control" = "Ctrl";
+"Shift" = "Vaihto";
+"Show modifier keys" = "Näytä muuntonäppäimet";
+"Show options" = "Näytä valinnat";
+"Launch Shade at login" = "Avaa Shade kirjauduttaessa";
+"Run Shade" = "Käytä Shadea";
+"in the menu bar" = "valikkorivillä";
+"in the background" = "taustalla";
+"Restore Defaults…" = "Palauta oletukset…";
+
+"%@ is already in use" = "%@ on jo käytössä";
+"Another Shade action uses this shortcut. Choose a different one, or clear the other action's shortcut first." = "Toinen Shaden toiminto käyttää tätä pikanäppäintä. Valitse toinen tai poista ensin toisen toiminnon pikanäppäin.";
+"macOS uses this shortcut. To use it in Shade, first change it under Keyboard › Keyboard Shortcuts in System Settings." = "macOS käyttää tätä pikanäppäintä. Jos haluat käyttää sitä Shadessa, vaihda se ensin Järjestelmäasetuksissa kohdassa Näppäimistö › Pikanäppäimet.";
+"Restore the default shortcuts?" = "Palautetaanko oletuspikanäppäimet?";
+"This replaces all of your custom shortcuts." = "Tämä korvaa kaikki omat pikanäppäimesi.";
+"Restore Defaults" = "Palauta oletukset";
+"Run Shade without a menu?" = "Käytetäänkö Shadea ilman valikkoa?";
+"Shade will keep working in the background. To get back to this window, open Shade again from the Applications folder." = "Shade toimii edelleen taustalla. Pääset takaisin tähän ikkunaan avaamalla Shaden uudelleen Ohjelmat-kansiosta.";
+"OK" = "OK";
+"Cancel" = "Kumoa";
+
+"Shade needs your permission to move windows" = "Shade tarvitsee luvan siirtää ikkunoita";
+"Turn on Shade under Privacy & Security › Accessibility in System Settings. Until then, its shortcuts can't do anything." = "Ota Shade käyttöön Järjestelmäasetuksissa kohdassa Tietosuoja ja suojaus › Käyttöapu. Sitä ennen pikanäppäimet eivät toimi.";
+"Open System Settings" = "Avaa Järjestelmäasetukset";
