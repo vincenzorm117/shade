@@ -35,8 +35,6 @@
 "Option" = "Opción";
 "Control" = "Control";
 "Shift" = "Mayúsculas";
-"Show modifier keys" = "Mostrar teclas modificadoras";
-"Show options" = "Mostrar opciones";
 "Launch Shade at login" = "Abrir Shade al iniciar sesión";
 "Run Shade" = "Ejecutar Shade";
 "in the menu bar" = "en la barra de menús";
