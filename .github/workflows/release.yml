@@ -1,0 +1,109 @@
+name: Release
+
+# Pushing a tag such as v1.2.3 publishes a release with a DMG.
+# Running the workflow by hand builds the same DMG, but only as a workflow artifact.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to build, without publishing it
+        default: 0.0.0
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      # All of these are optional. Without them the app is signed ad hoc and not notarized.
+      MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }} # base64
+      MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+      NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+      NOTARY_TEAM_ID: ${{ secrets.NOTARY_TEAM_ID }}
+      NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Determine the version
+        env:
+          VERSION: ${{ github.event_name == 'push' && github.ref_name || inputs.version }}
+        run: |
+          VERSION="${VERSION#v}"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$VERSION' isn't a version like 1.2.3"
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "DMG=build/Shade-$VERSION.dmg" >> "$GITHUB_ENV"
+
+      - name: Select the newest Xcode 26
+        run: |
+          sudo xcode-select --switch "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          swift --version
+
+      - name: Test
+        run: swift test
+
+      - name: Import the signing certificate
+        if: env.MACOS_CERT_P12 != ''
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          PASSWORD="$(uuidgen)"
+          base64 --decode <<< "$MACOS_CERT_P12" > "$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/certificate.p12" -P "$MACOS_CERT_PASSWORD" -k "$KEYCHAIN" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$PASSWORD" "$KEYCHAIN" > /dev/null
+          security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
+          rm "$RUNNER_TEMP/certificate.p12"
+          IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" | awk '/Developer ID Application/ { print $2; exit }')"
+          if [[ -z "$IDENTITY" ]]; then
+            echo "::error::MACOS_CERT_P12 has no Developer ID Application certificate"
+            exit 1
+          fi
+          echo "SIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+
+      - name: Build the app and the disk image
+        run: |
+          Scripts/build-app.sh "$VERSION" "$GITHUB_RUN_NUMBER"
+          test "$(lipo -archs build/Shade.app/Contents/MacOS/Shade)" = arm64
+          Scripts/make-dmg.sh build/Shade.app "$DMG"
+
+      - name: Check that the disk image installs a working app
+        run: |
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" "$DMG"
+          test "$(readlink "$RUNNER_TEMP/dmg/Applications")" = /Applications
+          ditto "$RUNNER_TEMP/dmg/Shade.app" "$RUNNER_TEMP/Shade.app"
+          hdiutil detach "$RUNNER_TEMP/dmg"
+          codesign --verify --deep --strict "$RUNNER_TEMP/Shade.app"
+          "$RUNNER_TEMP/Shade.app/Contents/MacOS/Shade" &
+          sleep 5
+          kill $! # Fails if Shade has already quit or crashed.
+
+      - name: Notarize
+        if: env.SIGN_IDENTITY != '' && env.NOTARY_APPLE_ID != ''
+        run: |
+          xcrun notarytool submit "$DMG" --wait \
+            --apple-id "$NOTARY_APPLE_ID" --team-id "$NOTARY_TEAM_ID" --password "$NOTARY_PASSWORD"
+          xcrun stapler staple "$DMG"
+
+      - name: Write the checksum
+        run: cd build && shasum -a 256 "Shade-$VERSION.dmg" | tee "Shade-$VERSION.dmg.sha256"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Shade-${{ env.VERSION }}
+          path: build/Shade-*.dmg*
+          if-no-files-found: error
+
+      - name: Publish the release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "$DMG" "$DMG.sha256" --title "Shade $VERSION" --generate-notes --verify-tag

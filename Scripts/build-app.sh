@@ -52,7 +52,9 @@ if [[ -f "$ICON_FILE" ]]; then
 fi
 
 echo "==> Signing with identity '$SIGN_IDENTITY'"
-codesign --force --options runtime --timestamp=none --sign "$SIGN_IDENTITY" "$APP"
+# Notarization requires a secure timestamp, which ad-hoc signatures can't have.
+if [[ "$SIGN_IDENTITY" == "-" ]]; then TIMESTAMP=--timestamp=none; else TIMESTAMP=--timestamp; fi
+codesign --force --options runtime "$TIMESTAMP" --sign "$SIGN_IDENTITY" "$APP"
 codesign --verify --strict --verbose=1 "$APP"
 
 echo "==> Built $APP"
