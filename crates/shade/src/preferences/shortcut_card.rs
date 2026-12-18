@@ -55,7 +55,7 @@ pub fn shortcut_card(
         }
     }
     // Titles are shown in full; the recorders take the room that is left.
-    grid.columnAtIndex(0).setWidth(title_width.ceil());
+    grid.columnAtIndex(0).setWidth(title_width);
     (CardView::new(mtm, &grid), recorders)
 }
 
