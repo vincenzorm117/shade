@@ -54,6 +54,15 @@ fn defaults_apply_without_a_file() {
 }
 
 #[test]
+fn saved_choices_including_cleared_ones_round_trip() {
+    let store = store();
+    let shortcuts = HashMap::from([(Action::Open, combo("ctrl+alt+left")), (Action::Quit, combo("f5"))]);
+    store.save(&shortcuts, Action::ALL).unwrap();
+    assert_eq!(store.load(&defaults()).unwrap(), shortcuts);
+    assert!(fs::read_to_string(store.path()).unwrap().contains(r#""save" : null"#));
+}
+
+#[test]
 fn unknown_invalid_and_missing_entries_fall_back() {
     let store = store();
     write(&store, r#"{ "open": "nonsense", "save": "cmd+d", "launch": "cmd+l" }"#);
@@ -67,6 +76,45 @@ fn broken_files_are_reported() {
     let store = store();
     write(&store, "{ not json");
     assert!(store.load(&defaults()).is_err());
+}
+
+#[test]
+fn saving_keeps_symlinks() {
+    let store = store();
+    let real = temporary_path("Real.json");
+    fs::create_dir_all(real.parent().unwrap()).unwrap();
+    fs::write(&real, "{}").unwrap();
+    fs::create_dir_all(store.path().parent().unwrap()).unwrap();
+    std::os::unix::fs::symlink(&real, store.path()).unwrap();
+    store.save(&defaults(), Action::ALL).unwrap();
+    let through_real = ShortcutStore::new(&real, Action::name, Action::named);
+    assert_eq!(through_real.load(&HashMap::new()).unwrap(), defaults());
+    assert_eq!(fs::read_link(store.path()).unwrap(), real);
+}
+
+#[test]
+fn saving_follows_relative_links_and_links_to_folders() {
+    let store = store();
+    let folder = store.path().parent().unwrap();
+    fs::create_dir_all(folder.join("dotfiles/shade")).unwrap();
+    fs::create_dir_all(folder.join("dotfiles/other")).unwrap();
+    // The link leads through another link, to dotfiles/shade, and from there to its sibling.
+    std::os::unix::fs::symlink("dotfiles/other", folder.join("link")).unwrap();
+    std::os::unix::fs::symlink("./link/../shade/Shortcuts.json", store.path()).unwrap();
+    store.save(&defaults(), Action::ALL).unwrap();
+    assert!(fs::symlink_metadata(store.path()).unwrap().is_symlink());
+    assert!(fs::symlink_metadata(folder.join("dotfiles/shade/Shortcuts.json")).unwrap().is_file());
+    assert_eq!(store.load(&HashMap::new()).unwrap(), defaults());
+    // Nothing else is left behind.
+    assert_eq!(fs::read_dir(folder.join("dotfiles/shade")).unwrap().count(), 1);
+}
+
+#[test]
+fn saving_creates_missing_folders_and_replaces_the_file() {
+    let store = ShortcutStore::new(temporary_path("a/b/Shortcuts.json"), Action::name, Action::named);
+    store.save(&defaults(), Action::ALL).unwrap();
+    store.save(&HashMap::new(), [Action::Quit]).unwrap();
+    assert_eq!(fs::read_to_string(store.path()).unwrap(), "{\n  \"quit\" : null\n}");
 }
 
 // Golden data
@@ -111,5 +159,18 @@ fn files_load_as_in_swift() {
         fs::write(store.path(), bytes).unwrap();
         let expected = case.get("shortcuts").map(combos);
         assert_eq!(store.load(&defaults).ok(), expected, "{}", case["description"]);
+    }
+}
+
+#[test]
+fn files_are_written_as_in_swift() {
+    let fixture = fixture();
+    let cases = fixture["saves"].as_array().unwrap();
+    assert_eq!(cases.len(), 6);
+    for case in cases {
+        let store = named_store();
+        let ids = case["ids"].as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_owned());
+        store.save(&combos(&case["shortcuts"]), ids).unwrap();
+        assert_eq!(fs::read_to_string(store.path()).unwrap(), case["text"].as_str().unwrap());
     }
 }
