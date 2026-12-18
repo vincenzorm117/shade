@@ -7,6 +7,7 @@ pub mod app_delegate;
 pub mod frosted_window;
 pub mod localization;
 pub mod login_item;
+pub mod preferences;
 pub mod settings;
 pub mod shortcut_controller;
 pub mod status_icon;
