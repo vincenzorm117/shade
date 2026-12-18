@@ -12,6 +12,9 @@ dependencies = [
 [[package]]
 name = "hotkey-kit"
 version = "0.0.0"
+dependencies = [
+ "serde_json",
+]
 
 [[package]]
 name = "itoa"
