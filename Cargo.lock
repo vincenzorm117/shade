@@ -38,6 +38,7 @@ dependencies = [
 name = "hotkey-kit"
 version = "0.0.0"
 dependencies = [
+ "objc2-core-foundation",
  "serde_json",
 ]
 

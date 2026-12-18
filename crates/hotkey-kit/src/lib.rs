@@ -1,5 +1,6 @@
 //! Global shortcuts: key combos, registration, storage and a recorder control.
 
+mod carbon;
 mod json;
 pub mod key;
 mod key_combo;

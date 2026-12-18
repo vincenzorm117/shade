@@ -1,7 +1,10 @@
 //! The keyboard shortcuts macOS itself uses, as set in System Settings › Keyboard.
 
+use crate::carbon;
 use crate::key::{self, code};
 use crate::{KeyCombo, Modifiers};
+use objc2_core_foundation::{CFArray, CFBoolean, CFDictionary, CFNumber, CFRetained, CFString, CFType};
+use std::ptr::{self, NonNull};
 
 /// One of the system's shortcuts, as `CopySymbolicHotKeys` describes it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -12,7 +15,43 @@ pub struct SymbolicHotKey {
     pub modifiers: i64,
 }
 
+/// Whether an enabled system shortcut already uses `combo`.
+pub fn contains(combo: KeyCombo) -> bool {
+    let mut list: *const CFArray = ptr::null();
+    // SAFETY: `list` is a valid place to store the result.
+    if unsafe { carbon::CopySymbolicHotKeys(&mut list) } != carbon::noErr {
+        return false;
+    }
+    // SAFETY: On success the function stores an array that the caller owns, or nothing.
+    let Some(list) = NonNull::new(list.cast_mut()).map(|list| unsafe { CFRetained::from_raw(list) }) else {
+        return false;
+    };
+    // SAFETY: Arrays from the system hold CoreFoundation objects.
+    let entries = unsafe { list.cast_unchecked::<CFType>() };
+    let hot_keys: Option<Vec<Option<SymbolicHotKey>>> =
+        entries.iter().map(|entry| SymbolicHotKey::read(&entry)).collect();
+    // As in Swift, where a list with anything but dictionaries in it wasn't looked at.
+    hot_keys.is_some_and(|hot_keys| hot_keys.into_iter().flatten().any(|hot_key| hot_key.matches(combo)))
+}
+
 impl SymbolicHotKey {
+    /// Reads an entry of the system's list. The outer `None` means that it isn't a
+    /// dictionary, the inner one that it lacks a value or has one of the wrong type.
+    fn read(entry: &CFType) -> Option<Option<Self>> {
+        let entry = entry.downcast_ref::<CFDictionary>()?;
+        // SAFETY: The system's dictionaries have strings as keys and objects as values.
+        let entry = unsafe { entry.cast_unchecked::<CFString, CFType>() };
+        let number = |name: &'static str| entry.get(&carbon::key(name))?.downcast_ref::<CFNumber>()?.as_i64();
+        let is_enabled = entry.get(&carbon::key(carbon::kHISymbolicHotKeyEnabled));
+        Some((|| {
+            Some(Self {
+                is_enabled: is_enabled?.downcast_ref::<CFBoolean>()?.as_bool(),
+                key_code: number(carbon::kHISymbolicHotKeyCode)?,
+                modifiers: number(carbon::kHISymbolicHotKeyModifiers)?,
+            })
+        })())
+    }
+
     /// Whether this shortcut is enabled and uses `combo`.
     pub fn matches(&self, combo: KeyCombo) -> bool {
         if !self.is_enabled || self.key_code != i64::from(combo.key_code) {
