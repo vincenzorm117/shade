@@ -2,7 +2,9 @@
 //!
 //! The app is a library with a small binary around it, so that its parts can be tested.
 
+pub mod alerts;
 pub mod app_delegate;
+pub mod frosted_window;
 pub mod localization;
 pub mod login_item;
 pub mod settings;
