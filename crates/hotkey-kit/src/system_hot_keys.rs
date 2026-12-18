@@ -4,7 +4,9 @@ use crate::carbon;
 use crate::key::{self, code};
 use crate::{KeyCombo, Modifiers};
 use objc2_core_foundation::{CFArray, CFBoolean, CFDictionary, CFNumber, CFRetained, CFString, CFType};
+use std::ffi::c_void;
 use std::ptr::{self, NonNull};
+use std::sync::atomic::{AtomicPtr, Ordering};
 
 /// One of the system's shortcuts, as `CopySymbolicHotKeys` describes it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -80,6 +82,28 @@ fn implies_fn(key_code: u16) -> bool {
         code::HELP,
     ];
     key::is_function_key(key_code) || KEYS.contains(&key_code)
+}
+
+// Pausing
+
+static PAUSE_TOKEN: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+
+/// Turns system shortcuts off so that a shortcut recorder can receive them.
+/// Only has an effect while this app is active. Balance with [`resume`].
+pub fn pause() {
+    if PAUSE_TOKEN.load(Ordering::Relaxed).is_null() {
+        // SAFETY: May be called at any time; the token is passed back in `resume`.
+        PAUSE_TOKEN
+            .store(unsafe { carbon::PushSymbolicHotKeyMode(carbon::kHIHotKeyModeAllDisabled) }, Ordering::Relaxed);
+    }
+}
+
+pub fn resume() {
+    let token = PAUSE_TOKEN.swap(ptr::null_mut(), Ordering::Relaxed);
+    if !token.is_null() {
+        // SAFETY: The token came from `PushSymbolicHotKeyMode` and is used once.
+        unsafe { carbon::PopSymbolicHotKeyMode(token) };
+    }
 }
 
 #[cfg(test)]
