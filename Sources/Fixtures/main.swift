@@ -51,6 +51,34 @@ struct Random {
     }
 }
 
+// MARK: - CGRect
+
+func rectsFixture() -> Any {
+    var random = Random(state: 3)
+    func rect() -> CGRect {
+        CGRect(x: random.number(-2...3), y: random.number(-2...3), width: random.number(-2...3), height: random.number(-2...3))
+    }
+    var pairs: [(CGRect, CGRect)] = (0..<600).map { _ in (rect(), rect()) }
+    // Equal rectangles, and the same rectangle written with negative sizes.
+    for _ in 0..<60 {
+        let a = rect()
+        pairs.append((a, a))
+        pairs.append((a, CGRect(x: a.origin.x + a.size.width, y: a.origin.y, width: -a.size.width, height: a.size.height)))
+        pairs.append((a, CGRect(x: a.origin.x, y: a.origin.y + a.size.height, width: a.size.width, height: -a.size.height)))
+    }
+    // Halves, as found in real layouts.
+    pairs.append((CGRect(x: 65, y: 0.5, width: 1440.5, height: 875.25), CGRect(x: 65, y: 0.5, width: 720, height: 875.25)))
+    return pairs.map { a, b -> Any in
+        let intersection = a.intersection(b)
+        return [
+            "a": numbers(a), "b": numbers(b),
+            "edges": [a.minX, a.midX, a.maxX, a.minY, a.midY, a.maxY, a.width, a.height],
+            "contains": a.contains(b), "equal": a == b,
+            "intersection": intersection.isNull ? NSNull() as Any : numbers(intersection),
+        ]
+    }
+}
+
 // MARK: - LayoutEngine
 
 func layoutFixture() -> Any {
@@ -513,6 +541,7 @@ func storeFixture() throws -> Any {
     ]
 }
 
+try write(rectsFixture(), to: "geometry/tests/fixtures/rects.json")
 try write(layoutFixture(), to: "shade-core/tests/fixtures/layout.json")
 try write(moverFixture(), to: "window-kit/tests/fixtures/mover.json")
 try write(screensFixture(), to: "window-kit/tests/fixtures/screens.json")
