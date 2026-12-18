@@ -38,6 +38,9 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       - name: Test
+        env:
+          # Also moves a window of the test program around, which takes over the screen briefly.
+          SHADE_TEST_REAL_WINDOWS: 1
         run: cargo test --workspace --locked
 
       - name: Build app bundle

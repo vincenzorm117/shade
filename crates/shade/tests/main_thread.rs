@@ -3,20 +3,25 @@
 use hotkey_kit::{KeyCombo, KeyComboRecorder};
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
-use objc2::{MainThreadMarker, msg_send};
-use objc2_app_kit::{NSControlStateValueOff, NSControlStateValueOn, NSMenu, NSView};
-use objc2_foundation::{NSString, NSUserDefaults};
+use objc2::{MainThreadMarker, MainThreadOnly, msg_send};
+use objc2_app_kit::{
+    NSApplication, NSApplicationActivationPolicy, NSBackingStoreType, NSControlStateValueOff, NSControlStateValueOn,
+    NSEventMask, NSMenu, NSRunningApplication, NSView, NSWindow, NSWindowStyleMask, NSWorkspace,
+};
+use objc2_foundation::{NSDate, NSDefaultRunLoopMode, NSPoint, NSRect, NSSize, NSString, NSUserDefaults};
 use shade::preferences::{PreferencesModel, preferences_view};
 use shade::settings::Settings;
 use shade::shortcut_controller::ShortcutController;
 use shade::status_menu_controller::StatusMenuController;
-use shade_core::WindowAction;
+use shade::window_controller::WindowController;
+use shade_core::{WindowAction, layout_engine};
 use std::cell::{Cell, RefCell};
 use std::fs;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::rc::Rc;
+use window_kit::{Rect, ScreenGeometry};
 
 fn main() -> ExitCode {
     let mtm = MainThreadMarker::new().expect("cargo runs this on the main thread");
@@ -28,6 +33,7 @@ fn main() -> ExitCode {
         ("menu_lists_everything_in_order", menu_lists_everything_in_order),
         ("menu_shows_the_shortcuts_and_the_pause", menu_shows_the_shortcuts_and_the_pause),
         ("preferences_show_a_recorder_for_every_action", preferences_show_a_recorder_for_every_action),
+        ("moves_a_real_window", moves_a_real_window),
     ];
     println!("\nrunning {} tests", tests.len());
     let mut failed = 0;
@@ -306,4 +312,144 @@ fn preferences_show_a_recorder_for_every_action(mtm: MainThreadMarker) {
     assert!(model.shows_status_item());
     assert!(scratch.settings.shows_status_item());
     assert!(shown.borrow().is_empty());
+}
+
+// Windows
+
+/// Lets the app handle its events for a moment, which is when windows and activation settle.
+fn handle_events(app: &NSApplication, seconds: f64) {
+    let until = NSDate::dateWithTimeIntervalSinceNow(seconds);
+    // SAFETY: The mode is a valid constant.
+    while let Some(event) = unsafe {
+        app.nextEventMatchingMask_untilDate_inMode_dequeue(NSEventMask::Any, Some(&until), NSDefaultRunLoopMode, true)
+    } {
+        app.sendEvent(&event);
+    }
+}
+
+fn frame_of(window: &NSWindow) -> Rect {
+    let frame = window.frame();
+    Rect::new(frame.origin.x, frame.origin.y, frame.size.width, frame.size.height)
+}
+
+fn is_close(a: Rect, b: Rect) -> bool {
+    let close = |a: f64, b: f64| (a - b).abs() <= 1.0;
+    close(a.origin.x, b.origin.x)
+        && close(a.origin.y, b.origin.y)
+        && close(a.size.width, b.size.width)
+        && close(a.size.height, b.size.height)
+}
+
+/// Performs actions on a window of this program, which the Accessibility API allows without
+/// the user's permission. This takes the place of the frontmost app for a few seconds, so it
+/// only runs where `SHADE_TEST_REAL_WINDOWS` is set.
+fn moves_a_real_window(mtm: MainThreadMarker) {
+    if std::env::var_os("SHADE_TEST_REAL_WINDOWS").is_none() {
+        return println!("    (skipped without SHADE_TEST_REAL_WINDOWS)");
+    }
+    let app = NSApplication::sharedApplication(mtm);
+    app.setActivationPolicy(NSApplicationActivationPolicy::Accessory);
+    app.finishLaunching();
+    let style = NSWindowStyleMask::Titled | NSWindowStyleMask::Resizable;
+    let content = NSRect::new(NSPoint::new(300.0, 300.0), NSSize::new(500.0, 400.0));
+    // SAFETY: The window isn't released when closed, which is set right below.
+    let window = unsafe {
+        NSWindow::initWithContentRect_styleMask_backing_defer(
+            NSWindow::alloc(mtm),
+            content,
+            style,
+            NSBackingStoreType::Buffered,
+            false,
+        )
+    };
+    unsafe { window.setReleasedWhenClosed(false) };
+    window.makeKeyAndOrderFront(None);
+    #[allow(deprecated)]
+    app.activateIgnoringOtherApps(true);
+    let me = NSRunningApplication::currentApplication();
+    let is_frontmost = || NSWorkspace::sharedWorkspace().frontmostApplication().is_some_and(|front| front == me);
+    for _ in 0..20 {
+        handle_events(&app, 0.25);
+        if is_frontmost() && window.isKeyWindow() {
+            break;
+        }
+    }
+    assert!(is_frontmost() && window.isKeyWindow(), "the test's window didn't come to the front");
+
+    let controller = WindowController::new(mtm);
+    let geometry = ScreenGeometry::current(mtm);
+    let screen = geometry.screen_containing(frame_of(&window)).expect("the window is on a screen").visible_frame;
+    let start = frame_of(&window);
+
+    use WindowAction::*;
+    let actions = [
+        LeftHalf,
+        LeftHalf,
+        LeftHalf,
+        RightHalf,
+        RightHalf,
+        TopHalf,
+        BottomHalf,
+        BottomHalf,
+        UpperLeft,
+        UpperLeft,
+        LowerLeft,
+        UpperRight,
+        LowerRight,
+        LowerRight,
+        Center,
+        Fullscreen,
+        NextThird,
+        NextThird,
+        NextThird,
+        NextThird,
+        PreviousThird,
+        Smaller,
+        Smaller,
+        Larger,
+        Center,
+    ];
+    let mut frames = vec![start];
+    for action in actions {
+        let current = frame_of(&window);
+        // Where the tested rules put the window, in the same coordinates as the window's own.
+        let expected = layout_engine::frame(action, current, screen).filter(|expected| *expected != current);
+        controller.perform(action);
+        handle_events(&app, 0.05);
+        let moved = frame_of(&window);
+        match expected {
+            Some(expected) => {
+                assert!(is_close(moved, expected), "{action:?} from {current:?}: {moved:?}, not {expected:?}");
+                frames.push(moved);
+            }
+            None => assert!(is_close(moved, current), "{action:?} moved the window from {current:?} to {moved:?}"),
+        }
+    }
+    assert!(frames.len() > 15, "most actions move the window: {}", frames.len());
+
+    // Back through everything, and forward again.
+    for expected in frames.iter().rev().skip(1) {
+        controller.perform(Undo);
+        handle_events(&app, 0.02);
+        assert!(is_close(frame_of(&window), *expected), "undo: {:?}, not {expected:?}", frame_of(&window));
+    }
+    assert!(is_close(frame_of(&window), start));
+    for expected in frames.iter().skip(1) {
+        controller.perform(Redo);
+        handle_events(&app, 0.02);
+        assert!(is_close(frame_of(&window), *expected), "redo: {:?}, not {expected:?}", frame_of(&window));
+    }
+
+    // The other display, if there is one.
+    if geometry.screens().len() > 1 {
+        controller.perform(NextDisplay);
+        handle_events(&app, 0.05);
+        let other = geometry.screen_containing(frame_of(&window)).expect("the window is on a screen").visible_frame;
+        assert!(other != screen, "the window stayed on its display");
+        controller.perform(PreviousDisplay);
+        handle_events(&app, 0.05);
+        let back = geometry.screen_containing(frame_of(&window)).expect("the window is on a screen").visible_frame;
+        assert!(back == screen, "the window didn't come back to its display");
+    }
+    window.close();
 }
