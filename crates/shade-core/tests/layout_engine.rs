@@ -76,3 +76,29 @@ fn next_third_walks_columns_then_rows() {
         assert_eq!(current, frame);
     }
 }
+
+#[test]
+fn larger_and_smaller_keep_the_center() {
+    assert_eq!(apply(WindowAction::Larger, WINDOW), Rect::new(285.0, 185.0, 530.0, 430.0));
+    assert_eq!(apply(WindowAction::Smaller, WINDOW), Rect::new(315.0, 215.0, 470.0, 370.0));
+}
+
+#[test]
+fn resizing_keeps_touching_edges_pinned() {
+    let left = Rect::new(100.0, 50.0, 720.0, 877.0);
+    assert_eq!(apply(WindowAction::Smaller, left), Rect::new(100.0, 50.0, 690.0, 877.0));
+    let right = Rect::new(821.0, 50.0, 720.0, 877.0);
+    assert_eq!(apply(WindowAction::Larger, right), Rect::new(791.0, 50.0, 750.0, 877.0));
+}
+
+#[test]
+fn shrinking_a_fullscreen_window_shrinks_all_sides() {
+    assert_eq!(apply(WindowAction::Smaller, SCREEN), Rect::new(115.0, 65.0, 1411.0, 847.0));
+    assert_eq!(apply(WindowAction::Larger, SCREEN), SCREEN);
+}
+
+#[test]
+fn smaller_stops_at_a_quarter_of_the_screen() {
+    let small = Rect::new(300.0, 200.0, 390.0, 400.0);
+    assert_eq!(apply(WindowAction::Smaller, small), small);
+}
