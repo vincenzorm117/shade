@@ -73,9 +73,8 @@ define_class!(
 
     impl KeyComboRecorder {
         #[unsafe(method(startRecording:))]
-        fn start_recording(&self, _sender: Option<&AnyObject>) {
-            let this = self.retain();
-            self.ivars().session.start(move |combo| (this.ivars().on_record)(combo));
+        fn start_recording_action(&self, _sender: Option<&AnyObject>) {
+            self.start_recording();
         }
 
         #[unsafe(method(badgePressed:))]
@@ -159,6 +158,52 @@ impl KeyComboRecorder {
     pub fn set_combo(&self, combo: Option<KeyCombo>) {
         self.ivars().combo.set(combo);
         self.update();
+    }
+
+    /// The session that listens while the control records.
+    pub fn session(&self) -> &RecordingSession {
+        &self.ivars().session
+    }
+
+    /// Starts recording, as a click on the control does.
+    pub fn start_recording(&self) {
+        let this = self.retain();
+        self.ivars().session.start(move |combo| (this.ivars().on_record)(combo));
+    }
+
+    /// What the control says right now: the shortcut, the modifiers held, or a hint.
+    pub fn text(&self) -> String {
+        let ivars = self.ivars();
+        let labels = &ivars.labels;
+        if !ivars.session.is_recording() {
+            return match ivars.combo.get() {
+                Some(combo) => combo.display_string(self.mtm()),
+                None => labels.click_to_record.clone(),
+            };
+        }
+        if !ivars.session.held_modifiers().is_empty() {
+            return ivars.session.held_modifiers().glyphs();
+        }
+        if ivars.is_hovering_badge.get() {
+            return if ivars.combo.get().is_none() {
+                labels.stop_recording.clone()
+            } else {
+                labels.use_existing.clone()
+            };
+        }
+        labels.enter_shortcut.clone()
+    }
+
+    /// What the badge at the trailing end does, or `None` while there is no badge.
+    pub fn badge_label(&self) -> Option<&str> {
+        let ivars = self.ivars();
+        if !ivars.session.is_recording() {
+            ivars.combo.get().map(|_| ivars.labels.clear.as_str())
+        } else if ivars.combo.get().is_none() {
+            Some(&ivars.labels.stop_recording)
+        } else {
+            Some(&ivars.labels.use_existing)
+        }
     }
 
     /// Ends any recording and shows the shortcut afresh. Call this when the keyboard layout
@@ -293,39 +338,6 @@ impl KeyComboRecorder {
         }
     }
 
-    fn text(&self) -> String {
-        let ivars = self.ivars();
-        let labels = &ivars.labels;
-        if !ivars.session.is_recording() {
-            return match ivars.combo.get() {
-                Some(combo) => combo.display_string(self.mtm()),
-                None => labels.click_to_record.clone(),
-            };
-        }
-        if !ivars.session.held_modifiers().is_empty() {
-            return ivars.session.held_modifiers().glyphs();
-        }
-        if ivars.is_hovering_badge.get() {
-            return if ivars.combo.get().is_none() {
-                labels.stop_recording.clone()
-            } else {
-                labels.use_existing.clone()
-            };
-        }
-        labels.enter_shortcut.clone()
-    }
-
-    fn badge_label(&self) -> &str {
-        let ivars = self.ivars();
-        if !ivars.session.is_recording() {
-            &ivars.labels.clear
-        } else if ivars.combo.get().is_none() {
-            &ivars.labels.stop_recording
-        } else {
-            &ivars.labels.use_existing
-        }
-    }
-
     /// Brings the views up to date with the combo and the session.
     fn update(&self) {
         let ivars = self.ivars();
@@ -352,7 +364,7 @@ impl KeyComboRecorder {
         let image = NSImage::imageWithSystemSymbolName_accessibilityDescription(&NSString::from_str(symbol), None)
             .and_then(|image| image.imageWithSymbolConfiguration(&configuration));
         views.badge.setImage(image.as_deref());
-        let badge_label = NSString::from_str(self.badge_label());
+        let badge_label = NSString::from_str(self.badge_label().unwrap_or_default());
         views.badge.setToolTip(Some(&badge_label));
         views.badge.setAccessibilityLabel(Some(&badge_label));
 

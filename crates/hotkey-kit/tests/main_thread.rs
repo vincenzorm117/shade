@@ -1,7 +1,7 @@
 //! Tests that have to run on the main thread, one after the other.
 
 use hotkey_kit::key::code;
-use hotkey_kit::{HotKeyCenter, KeyCombo, Modifiers, RecordingSession};
+use hotkey_kit::{HotKeyCenter, KeyCombo, KeyComboRecorder, Labels, Modifiers, RecordingSession};
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2_app_kit::{NSEvent, NSEventModifierFlags, NSEventType};
@@ -28,6 +28,8 @@ fn main() -> ExitCode {
         ("escape_cancels_but_can_be_part_of_a_combo", escape_cancels_but_can_be_part_of_a_combo),
         ("only_clicks_outside_end_the_session", only_clicks_outside_end_the_session),
         ("sessions_report_changes_and_stop_when_dropped", sessions_report_changes_and_stop_when_dropped),
+        ("recorder_shows_its_shortcut_or_a_hint", recorder_shows_its_shortcut_or_a_hint),
+        ("recorder_leaves_it_to_the_app_to_accept_a_shortcut", recorder_leaves_it_to_the_app_to_accept_a_shortcut),
     ];
     println!("\nrunning {} tests", tests.len());
     let mut failed = 0;
@@ -248,4 +250,51 @@ fn sessions_report_changes_and_stop_when_dropped(mtm: MainThreadMarker) {
     // Dropped while recording, a session mustn't leave system shortcuts paused.
     session.start(|_| {});
     drop(session);
+}
+
+// The recorder control
+
+fn recorder_shows_its_shortcut_or_a_hint(mtm: MainThreadMarker) {
+    let recorder = KeyComboRecorder::new(mtm, None, Labels::default(), |_| {}, || {});
+    assert_eq!(recorder.text(), "Click to record");
+    assert_eq!(recorder.badge_label(), None);
+
+    recorder.start_recording();
+    assert_eq!(recorder.text(), "Enter shortcut");
+    assert_eq!(recorder.badge_label(), Some("Stop recording"));
+    let flags = NSEventModifierFlags::Command | NSEventModifierFlags::Shift;
+    recorder.session().handle(&key_event(code::COMMAND, flags, NSEventType::FlagsChanged));
+    assert_eq!(recorder.text(), "⇧⌘");
+    recorder.session().handle(&key_down(code::ESCAPE, NSEventModifierFlags::empty()));
+    assert_eq!(recorder.text(), "Click to record");
+
+    recorder.set_combo(Some(combo("ctrl+alt+f1")));
+    assert_eq!(recorder.text(), "⌃⌥F1");
+    assert_eq!(recorder.badge_label(), Some("Clear shortcut"));
+    recorder.start_recording();
+    assert_eq!(recorder.text(), "Enter shortcut");
+    assert_eq!(recorder.badge_label(), Some("Use existing"));
+    recorder.reset();
+    assert!(!recorder.session().is_recording());
+    assert_eq!(recorder.text(), "⌃⌥F1");
+}
+
+fn recorder_leaves_it_to_the_app_to_accept_a_shortcut(mtm: MainThreadMarker) {
+    let recorded = Rc::new(RefCell::new(Vec::new()));
+    let cleared = Rc::new(Cell::new(0));
+    let (log, count) = (Rc::clone(&recorded), Rc::clone(&cleared));
+    let recorder = KeyComboRecorder::new(
+        mtm,
+        Some(combo("alt+cmd+c")),
+        Labels::default(),
+        move |combo| log.borrow_mut().push(combo),
+        move || count.set(count.get() + 1),
+    );
+    recorder.start_recording();
+    recorder.session().handle(&key_down(code::ANSI_F, NSEventModifierFlags::Command | NSEventModifierFlags::Option));
+    assert_eq!(*recorded.borrow(), [combo("alt+cmd+f")]);
+    // Nobody set the new shortcut, so the control still shows the one it has.
+    assert!(!recorder.session().is_recording());
+    assert_eq!(recorder.combo(), Some(combo("alt+cmd+c")));
+    assert_eq!(cleared.get(), 0);
 }
