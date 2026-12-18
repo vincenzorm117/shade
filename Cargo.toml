@@ -11,6 +11,7 @@ publish = false
 geometry = { path = "crates/geometry" }
 hotkey-kit = { path = "crates/hotkey-kit" }
 serde_json = { version = "1", features = ["float_roundtrip"] }
+objc2 = "0.6"
 objc2-app-kit = "0.3"
 objc2-application-services = { version = "0.3", default-features = false, features = [
     "std",

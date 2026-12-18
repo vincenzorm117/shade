@@ -4,6 +4,7 @@ mod carbon;
 mod json;
 pub mod key;
 mod key_combo;
+mod key_glyphs;
 mod shortcut_store;
 pub mod system_hot_keys;
 
