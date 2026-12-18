@@ -1,0 +1,13 @@
+[package]
+name = "shade-core"
+description = "Shade's window actions and where each one puts a window"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+geometry.workspace = true
+
+[dev-dependencies]
+hotkey-kit.workspace = true
+serde_json.workspace = true

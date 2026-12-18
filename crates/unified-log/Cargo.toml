@@ -1,0 +1,6 @@
+[package]
+name = "unified-log"
+description = "Writes to the unified log, which Console and the log command show"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true

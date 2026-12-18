@@ -1,0 +1,32 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+geometry = { path = "crates/geometry" }
+hotkey-kit = { path = "crates/hotkey-kit" }
+shade-core = { path = "crates/shade-core" }
+window-kit = { path = "crates/window-kit" }
+unified-log = { path = "crates/unified-log" }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+block2 = "0.6"
+objc2 = "0.6"
+objc2-app-kit = "0.3"
+objc2-application-services = { version = "0.3", default-features = false, features = [
+    "std",
+    "libc",
+    "AXError",
+    "AXUIElement",
+    "AXValue",
+    "HIServices",
+] }
+objc2-core-foundation = "0.3"
+objc2-core-graphics = "0.3"
+objc2-foundation = "0.3"
+objc2-quartz-core = "0.3"
+objc2-service-management = "0.3"

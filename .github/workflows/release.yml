@@ -44,10 +44,16 @@ jobs:
       - name: Select the newest Xcode 26
         run: |
           sudo xcode-select --switch "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
-          swift --version
+          xcodebuild -version
+
+      - name: Install the stable Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --target aarch64-apple-darwin
+          rustup default stable
+          cargo --version
 
       - name: Test
-        run: swift test
+        run: cargo test --workspace --locked
 
       - name: Import the signing certificate
         if: env.MACOS_CERT_P12 != ''
@@ -71,7 +77,7 @@ jobs:
 
       - name: Build the app and the disk image
         run: |
-          Scripts/build-app.sh "$VERSION" "$GITHUB_RUN_NUMBER"
+          CARGO_BUILD_FLAGS=--locked Scripts/build-app.sh "$VERSION" "$GITHUB_RUN_NUMBER"
           test "$(lipo -archs build/Shade.app/Contents/MacOS/Shade)" = arm64
           Scripts/make-dmg.sh build/Shade.app "$DMG"
 

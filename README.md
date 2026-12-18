@@ -44,14 +44,12 @@ always off in Photoshop and Steam.
 ## Build
 
 ```sh
-swift test
+cargo test --workspace
 Scripts/build-app.sh 1.0.0                                # writes build/Shade.app
 Scripts/make-dmg.sh build/Shade.app build/Shade-1.0.0.dmg
 ```
 
-This needs Xcode 26 or later, or its Command Line Tools. If you only have the tools and the build
-can't find `SwiftUIMacros`, point it to the macOS 26 SDK:
-`export SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk`.
+This needs a recent stable [Rust](https://rustup.rs) and Xcode 26 or later, or its Command Line Tools.
 
 ### Release
 
@@ -63,12 +61,19 @@ and `NOTARY_PASSWORD` (an app-specific password).
 
 ## Code
 
-| Module | What it does | Depends on Shade |
+| Crate | What it does | Depends on Shade |
 | --- | --- | --- |
-| `HotKeyKit` | Global shortcuts: key combos, registration, storage and a recorder control | No |
-| `WindowKit` | Other apps' windows: finding, moving and resizing them across displays | No |
-| `ShadeCore` | The window actions and where each one puts a window | – |
-| `Shade` | The app | – |
+| `hotkey-kit` | Global shortcuts: key combos, registration, storage and a recorder control | No |
+| `window-kit` | Other apps' windows: finding, moving and resizing them across displays | No |
+| `shade-core` | The window actions and where each one puts a window | – |
+| `shade` | The app | – |
 
-`HotKeyKit` and `WindowKit` are library products, so other apps can use them as a package dependency.
+Shade is written in Rust, and uses AppKit through the [objc2](https://github.com/madsmtm/objc2)
+crates. `hotkey-kit` and `window-kit` don't know about Shade, so other apps can use them as
+dependencies. They build on two small crates of their own: `geometry`, the rectangles that
+windows and screens are measured in, and `unified-log`, which writes to the system log.
+
+Shade was first written in Swift. Where the tests compare results with files in a `fixtures`
+folder, those results were written by the Swift code, to make sure that the Rust code does the same.
+
 The scripts in `Scripts` read everything specific to Shade from `config.env`.
