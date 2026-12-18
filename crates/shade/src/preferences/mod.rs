@@ -8,4 +8,5 @@ mod view;
 mod window_controller;
 
 pub use model::PreferencesModel;
+pub use view::preferences_view;
 pub use window_controller::PreferencesWindowController;

@@ -43,7 +43,18 @@ impl ShortcutController {
         WindowAction::ALL.into_iter().filter_map(combo).collect()
     }
 
+    /// A controller for the shortcuts in `~/Library/Application Support/Shade/Shortcuts.json`.
     pub fn new(mtm: MainThreadMarker, settings: Settings, perform: impl Fn(WindowAction) + 'static) -> Rc<Self> {
+        Self::with_file(mtm, settings, application_support_directory().join("Shade/Shortcuts.json"), perform)
+    }
+
+    /// A controller for the shortcuts in the file at `path`.
+    pub fn with_file(
+        mtm: MainThreadMarker,
+        settings: Settings,
+        path: PathBuf,
+        perform: impl Fn(WindowAction) + 'static,
+    ) -> Rc<Self> {
         let bundle_id = NSBundle::mainBundle().bundleIdentifier().map(|id| id.to_string());
         // Shade's own windows need the keyboard for recording shortcuts.
         let built_in = settings.excluded_apps().into_iter().chain(bundle_id.clone());
@@ -52,11 +63,7 @@ impl ShortcutController {
             is_paused: Cell::new(false),
             exclusions: RefCell::new(AppExclusions::new(built_in, settings.disabled_apps())),
             hot_keys: RefCell::new(HotKeyCenter::new(mtm, perform)),
-            store: ShortcutStore::new(
-                application_support_directory().join("Shade/Shortcuts.json"),
-                |action| action.raw_value().to_owned(),
-                WindowAction::from_raw_value,
-            ),
+            store: ShortcutStore::new(path, |action| action.raw_value().to_owned(), WindowAction::from_raw_value),
             settings,
             pause_timer: RefCell::default(),
             active_app_id: RefCell::default(),

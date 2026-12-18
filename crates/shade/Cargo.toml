@@ -21,3 +21,8 @@ objc2-core-graphics.workspace = true
 objc2-foundation.workspace = true
 objc2-quartz-core.workspace = true
 objc2-service-management.workspace = true
+
+# AppKit only works on the main thread, where the standard test harness doesn't run tests.
+[[test]]
+name = "main_thread"
+harness = false

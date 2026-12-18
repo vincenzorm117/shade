@@ -127,6 +127,11 @@ impl StatusMenuController {
         this
     }
 
+    /// The menu that the menu bar item opens.
+    pub fn menu(&self) -> &NSMenu {
+        &self.ivars().menu
+    }
+
     pub fn is_visible(&self) -> bool {
         self.ivars().status_item.borrow().is_some()
     }

@@ -1,6 +1,6 @@
-use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
+use objc2::{AllocAnyThread, MainThreadMarker};
 use objc2_foundation::{NSArray, NSDictionary, NSNumber, NSString, NSUserDefaults};
 
 const SHOWS_STATUS_ITEM: &str = "StatusItemEnabled";
@@ -18,6 +18,12 @@ pub struct Settings {
 impl Settings {
     pub fn new(_mtm: MainThreadMarker) -> Self {
         Self::with_defaults(NSUserDefaults::standardUserDefaults())
+    }
+
+    /// Settings in a domain other than the app's, for trying things out.
+    pub fn in_suite(name: &str, _mtm: MainThreadMarker) -> Option<Self> {
+        let defaults = NSUserDefaults::initWithSuiteName(NSUserDefaults::alloc(), Some(&NSString::from_str(name)))?;
+        Some(Self::with_defaults(defaults))
     }
 
     fn with_defaults(defaults: Retained<NSUserDefaults>) -> Self {
@@ -85,7 +91,6 @@ fn strings(strings: &[&str]) -> Retained<NSArray<NSString>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use objc2::AllocAnyThread;
 
     /// Settings in a domain of their own, which is removed again when dropped.
     struct Scratch {
