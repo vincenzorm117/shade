@@ -8,3 +8,8 @@ publish.workspace = true
 [[bin]]
 name = "Shade"
 path = "src/main.rs"
+
+[dependencies]
+objc2.workspace = true
+objc2-app-kit.workspace = true
+objc2-foundation.workspace = true
