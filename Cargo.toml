@@ -11,6 +11,7 @@ publish = false
 geometry = { path = "crates/geometry" }
 hotkey-kit = { path = "crates/hotkey-kit" }
 shade-core = { path = "crates/shade-core" }
+window-kit = { path = "crates/window-kit" }
 unified-log = { path = "crates/unified-log" }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 block2 = "0.6"
