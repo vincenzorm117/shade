@@ -4,7 +4,7 @@ use hotkey_kit::key::code;
 use hotkey_kit::{HotKeyCenter, KeyCombo, KeyComboRecorder, Labels, Modifiers, RecordingSession};
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
-use objc2_app_kit::{NSEvent, NSEventModifierFlags, NSEventType};
+use objc2_app_kit::{NSApplication, NSEvent, NSEventModifierFlags, NSEventType};
 use objc2_foundation::{NSPoint, NSString};
 use std::cell::Cell;
 use std::cell::RefCell;
@@ -30,6 +30,7 @@ fn main() -> ExitCode {
         ("sessions_report_changes_and_stop_when_dropped", sessions_report_changes_and_stop_when_dropped),
         ("recorder_shows_its_shortcut_or_a_hint", recorder_shows_its_shortcut_or_a_hint),
         ("recorder_leaves_it_to_the_app_to_accept_a_shortcut", recorder_leaves_it_to_the_app_to_accept_a_shortcut),
+        ("recorder_hears_the_keys_the_app_is_sent", recorder_hears_the_keys_the_app_is_sent),
     ];
     println!("\nrunning {} tests", tests.len());
     let mut failed = 0;
@@ -297,4 +298,29 @@ fn recorder_leaves_it_to_the_app_to_accept_a_shortcut(mtm: MainThreadMarker) {
     assert!(!recorder.session().is_recording());
     assert_eq!(recorder.combo(), Some(combo("alt+cmd+c")));
     assert_eq!(cleared.get(), 0);
+}
+
+fn recorder_hears_the_keys_the_app_is_sent(mtm: MainThreadMarker) {
+    let recorded = Rc::new(RefCell::new(Vec::new()));
+    let log = Rc::clone(&recorded);
+    let recorder =
+        KeyComboRecorder::new(mtm, None, Labels::default(), move |combo| log.borrow_mut().push(combo), || {});
+    let app = NSApplication::sharedApplication(mtm);
+
+    // Not recording, keys go where they always go.
+    app.sendEvent(&key_down(code::F5, NSEventModifierFlags::Control));
+    assert!(recorded.borrow().is_empty());
+
+    recorder.start_recording();
+    app.sendEvent(&key_event(code::COMMAND, NSEventModifierFlags::Control, NSEventType::FlagsChanged));
+    assert_eq!(recorder.text(), "⌃");
+    app.sendEvent(&key_down(code::F5, NSEventModifierFlags::Control));
+    assert_eq!(*recorded.borrow(), [combo("ctrl+f5")]);
+    assert!(!recorder.session().is_recording());
+
+    // A click anywhere but on the control ends a recording.
+    recorder.start_recording();
+    app.sendEvent(&click());
+    assert!(!recorder.session().is_recording());
+    assert_eq!(recorded.borrow().len(), 1);
 }
