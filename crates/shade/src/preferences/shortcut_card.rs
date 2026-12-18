@@ -1,13 +1,10 @@
 use super::PreferencesModel;
-use super::card::CardView;
+use super::card::{CardView, Divider};
 use crate::localization::{localized, localized_title};
 use hotkey_kit::{KeyComboRecorder, Labels};
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
-use objc2_app_kit::{
-    NSAccessibility, NSAccessibilityGroupRole, NSBox, NSBoxType, NSGridCellPlacement, NSGridView,
-    NSLayoutConstraintOrientation, NSTextField, NSView,
-};
+use objc2_app_kit::{NSAccessibility, NSAccessibilityGroupRole, NSGridCellPlacement, NSGridView, NSTextField, NSView};
 use objc2_foundation::{NSArray, NSRange, NSString};
 use shade_core::{Section, WindowAction};
 use std::rc::Rc;
@@ -29,28 +26,24 @@ pub fn shortcut_card(
     grid.setYPlacement(NSGridCellPlacement::Center);
 
     let mut recorders = Recorders::new();
+    let mut title_width: f64 = 0.0;
     for (index, section) in sections.iter().enumerate() {
         if index > 0 {
-            let divider = NSBox::new(mtm);
-            divider.setBoxType(NSBoxType::Separator);
-            divider.setAlphaValue(0.6);
+            let divider = Divider::new(mtm);
             let row = grid.addRowWithViews(&NSArray::from_slice(&[&**divider as &NSView]));
             grid.mergeCellsInHorizontalRange_verticalRange(
                 NSRange::new(0, 2),
                 NSRange::new(grid.numberOfRows() as usize - 1, 1),
             );
             row.cellAtIndex(0).setXPlacement(NSGridCellPlacement::Fill);
+            // The line has no width of its own to fill the cell with.
+            divider.widthAnchor().constraintEqualToAnchor(&grid.widthAnchor()).setActive(true);
         }
         for action in section.actions() {
             let title = NSString::from_str(&localized_title(action));
             let label = NSTextField::labelWithString(&title, mtm);
             label.setMaximumNumberOfLines(1);
-            // Titles are shown in full; the recorders take the room that is left.
-            label.setContentCompressionResistancePriority_forOrientation(
-                999.0,
-                NSLayoutConstraintOrientation::Horizontal,
-            );
-            label.setContentHuggingPriority_forOrientation(999.0, NSLayoutConstraintOrientation::Horizontal);
+            title_width = title_width.max(label.intrinsicContentSize().width);
 
             let recorder = recorder(mtm, model, action);
             recorder.setAccessibilityElement(true);
@@ -61,6 +54,8 @@ pub fn shortcut_card(
             recorders.push((action, recorder));
         }
     }
+    // Titles are shown in full; the recorders take the room that is left.
+    grid.columnAtIndex(0).setWidth(title_width.ceil());
     (CardView::new(mtm, &grid), recorders)
 }
 
