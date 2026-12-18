@@ -4,3 +4,6 @@ description = "Points, sizes and rectangles, as macOS understands them"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
