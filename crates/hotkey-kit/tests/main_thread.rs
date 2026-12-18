@@ -1,7 +1,12 @@
 //! Tests that have to run on the main thread, one after the other.
 
-use hotkey_kit::{HotKeyCenter, KeyCombo};
+use hotkey_kit::key::code;
+use hotkey_kit::{HotKeyCenter, KeyCombo, Modifiers, RecordingSession};
 use objc2::MainThreadMarker;
+use objc2::rc::Retained;
+use objc2_app_kit::{NSEvent, NSEventModifierFlags, NSEventType};
+use objc2_foundation::{NSPoint, NSString};
+use std::cell::Cell;
 use std::cell::RefCell;
 use std::ffi::{c_ulong, c_void};
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -18,6 +23,11 @@ fn main() -> ExitCode {
             presses_reach_the_handler_unless_suspended_or_cleared,
         ),
         ("displays_glyphs_in_mac_order", displays_glyphs_in_mac_order),
+        ("usable_combos_are_recorded_once_and_end_the_session", usable_combos_are_recorded_once_and_end_the_session),
+        ("plain_keys_are_swallowed_but_not_recorded", plain_keys_are_swallowed_but_not_recorded),
+        ("escape_cancels_but_can_be_part_of_a_combo", escape_cancels_but_can_be_part_of_a_combo),
+        ("only_clicks_outside_end_the_session", only_clicks_outside_end_the_session),
+        ("sessions_report_changes_and_stop_when_dropped", sessions_report_changes_and_stop_when_dropped),
     ];
     println!("\nrunning {} tests", tests.len());
     let mut failed = 0;
@@ -135,4 +145,107 @@ fn displays_glyphs_in_mac_order(mtm: MainThreadMarker) {
     // Whatever the layout, a letter key shows something.
     assert!(!combo("cmd+key#0").display_string(mtm).ends_with('?'));
     assert_eq!(combo("cmd+key#200").display_string(mtm), "⌘?");
+}
+
+// Recording
+
+fn key_event(key_code: u16, flags: NSEventModifierFlags, event_type: NSEventType) -> Retained<NSEvent> {
+    let empty = NSString::new();
+    NSEvent::keyEventWithType_location_modifierFlags_timestamp_windowNumber_context_characters_charactersIgnoringModifiers_isARepeat_keyCode(
+        event_type, NSPoint::ZERO, flags, 0.0, 0, None, &empty, &empty, false, key_code,
+    )
+    .unwrap()
+}
+
+fn key_down(key_code: u16, flags: NSEventModifierFlags) -> Retained<NSEvent> {
+    key_event(key_code, flags, NSEventType::KeyDown)
+}
+
+fn click() -> Retained<NSEvent> {
+    NSEvent::mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure(
+        NSEventType::LeftMouseDown,
+        NSPoint::ZERO,
+        NSEventModifierFlags::empty(),
+        0.0,
+        0,
+        None,
+        0,
+        1,
+        1.0,
+    )
+    .unwrap()
+}
+
+/// A session that is recording, and the combos it has recorded.
+fn recording(mtm: MainThreadMarker) -> (RecordingSession, Rc<RefCell<Vec<KeyCombo>>>) {
+    let session = RecordingSession::new(mtm);
+    let recorded = Rc::new(RefCell::new(Vec::new()));
+    let log = Rc::clone(&recorded);
+    session.start(move |combo| log.borrow_mut().push(combo));
+    (session, recorded)
+}
+
+fn usable_combos_are_recorded_once_and_end_the_session(mtm: MainThreadMarker) {
+    let (session, recorded) = recording(mtm);
+    assert!(session.is_recording());
+    assert!(!session.handle(&key_event(code::COMMAND, NSEventModifierFlags::Command, NSEventType::FlagsChanged)));
+    assert_eq!(session.held_modifiers(), Modifiers::COMMAND);
+    let flags = NSEventModifierFlags::Command
+        | NSEventModifierFlags::Option
+        | NSEventModifierFlags::Function
+        | NSEventModifierFlags::NumericPad;
+    assert!(session.handle(&key_down(code::LEFT_ARROW, flags)));
+    assert_eq!(*recorded.borrow(), [combo("alt+cmd+left")]);
+    assert!(!session.is_recording());
+    assert!(session.held_modifiers().is_empty());
+}
+
+fn plain_keys_are_swallowed_but_not_recorded(mtm: MainThreadMarker) {
+    let (session, recorded) = recording(mtm);
+    assert!(session.handle(&key_down(code::ANSI_A, NSEventModifierFlags::empty())));
+    assert!(session.is_recording());
+    session.stop();
+    assert!(!session.is_recording());
+    assert!(recorded.borrow().is_empty());
+}
+
+fn escape_cancels_but_can_be_part_of_a_combo(mtm: MainThreadMarker) {
+    let (session, recorded) = recording(mtm);
+    assert!(session.handle(&key_down(code::ESCAPE, NSEventModifierFlags::empty())));
+    assert!(!session.is_recording());
+    assert!(recorded.borrow().is_empty());
+    let log = Rc::clone(&recorded);
+    session.start(move |combo| log.borrow_mut().push(combo));
+    session.handle(&key_down(code::ESCAPE, NSEventModifierFlags::Control));
+    assert_eq!(*recorded.borrow(), [combo("ctrl+escape")]);
+}
+
+fn only_clicks_outside_end_the_session(mtm: MainThreadMarker) {
+    let (session, _) = recording(mtm);
+    session.set_pointer_inside(true);
+    assert!(!session.handle(&click()));
+    assert!(session.is_recording());
+    session.set_pointer_inside(false);
+    assert!(!session.handle(&click()));
+    assert!(!session.is_recording());
+}
+
+fn sessions_report_changes_and_stop_when_dropped(mtm: MainThreadMarker) {
+    let session = RecordingSession::new(mtm);
+    let changes = Rc::new(Cell::new(0));
+    let count = Rc::clone(&changes);
+    session.set_on_change(move || count.set(count.get() + 1));
+    session.start(|_| {});
+    assert_eq!(changes.get(), 1);
+    session.start(|_| {});
+    assert_eq!(changes.get(), 1);
+    session.handle(&key_event(code::COMMAND, NSEventModifierFlags::Command, NSEventType::FlagsChanged));
+    assert_eq!(changes.get(), 2);
+    session.stop();
+    assert_eq!(changes.get(), 3);
+    session.stop();
+    assert_eq!(changes.get(), 3);
+    // Dropped while recording, a session mustn't leave system shortcuts paused.
+    session.start(|_| {});
+    drop(session);
 }
