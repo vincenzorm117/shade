@@ -1,0 +1,10 @@
+[package]
+name = "shade"
+description = "Move and resize windows on your Mac with the keyboard"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "Shade"
+path = "src/main.rs"

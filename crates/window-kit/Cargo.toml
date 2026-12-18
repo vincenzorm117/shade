@@ -1,0 +1,6 @@
+[package]
+name = "window-kit"
+description = "Other apps' windows: finding, moving and resizing them across displays"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true

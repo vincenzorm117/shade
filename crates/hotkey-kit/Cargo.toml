@@ -1,0 +1,6 @@
+[package]
+name = "hotkey-kit"
+description = "Global shortcuts: key combos, registration, storage and a recorder control"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
