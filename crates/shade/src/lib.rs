@@ -4,6 +4,7 @@
 
 pub mod app_delegate;
 pub mod localization;
+pub mod login_item;
 pub mod settings;
 
 use app_delegate::AppDelegate;
