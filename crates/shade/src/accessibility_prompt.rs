@@ -117,7 +117,7 @@ impl AccessibilityPrompt {
 fn prompt_view(mtm: MainThreadMarker, open_settings: &ActionTarget) -> Retained<NSView> {
     let icon = DragIcon::new(mtm);
 
-    let title = text(mtm, "Shade needs your permission to move windows");
+    let title = text(mtm, &localized("Shade needs your permission to move windows"));
     // SAFETY: The constant is valid for as long as the framework is loaded.
     let title_font = font(unsafe { NSFontTextStyleTitle3 });
     let bold = title_font.fontDescriptor().fontDescriptorWithSymbolicTraits(NSFontDescriptorSymbolicTraits::TraitBold);
@@ -125,7 +125,9 @@ fn prompt_view(mtm: MainThreadMarker, open_settings: &ActionTarget) -> Retained<
 
     let explanation = text(
         mtm,
-        "Turn on Shade under Privacy & Security › Accessibility in System Settings. Until then, its shortcuts can't do anything.",
+        &localized(
+            "Turn on Shade under Privacy & Security › Accessibility in System Settings. Until then, its shortcuts can't do anything.",
+        ),
     );
     explanation.setTextColor(Some(&NSColor::secondaryLabelColor()));
 
@@ -146,7 +148,9 @@ fn prompt_view(mtm: MainThreadMarker, open_settings: &ActionTarget) -> Retained<
 
     let hint = text(
         mtm,
-        "Or drag this icon into the Accessibility list. If Shade is already listed but still doesn't work, remove it with – and drag it in again.",
+        &localized(
+            "Or drag this icon into the Accessibility list. If Shade is already listed but still doesn't work, remove it with – and drag it in again.",
+        ),
     );
     // SAFETY: As above.
     hint.setFont(Some(&font(unsafe { NSFontTextStyleCallout })));
@@ -166,9 +170,9 @@ fn prompt_view(mtm: MainThreadMarker, open_settings: &ActionTarget) -> Retained<
     Retained::into_super(stack)
 }
 
-/// A centered text in the user's language that wraps within the prompt.
-fn text(mtm: MainThreadMarker, key: &str) -> Retained<NSTextField> {
-    let label = NSTextField::wrappingLabelWithString(&NSString::from_str(&localized(key)), mtm);
+/// A centered text that wraps within the prompt.
+fn text(mtm: MainThreadMarker, text: &str) -> Retained<NSTextField> {
+    let label = NSTextField::wrappingLabelWithString(&NSString::from_str(text), mtm);
     label.setAlignment(NSTextAlignment::Center);
     label.setSelectable(false);
     label.setPreferredMaxLayoutWidth(WIDTH - 2.0 * SIDE_MARGIN);

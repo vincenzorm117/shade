@@ -18,12 +18,18 @@ pub fn modifier_legend(mtm: MainThreadMarker) -> Retained<NSStackView> {
     let legend = NSStackView::new(mtm);
     legend.setOrientation(NSUserInterfaceLayoutOrientation::Horizontal);
     legend.setSpacing(24.0);
-    for (symbol, name) in [("⌘", "Command"), ("⌥", "Option"), ("⌃", "Control"), ("⇧", "Shift")] {
+    let modifiers = [
+        ("⌘", localized("Command")),
+        ("⌥", localized("Option")),
+        ("⌃", localized("Control")),
+        ("⇧", localized("Shift")),
+    ];
+    for (symbol, name) in modifiers {
         let symbol = NSTextField::labelWithString(&NSString::from_str(symbol), mtm);
         // SAFETY: The constant is valid for as long as the framework is loaded, and no options are given.
         let title = unsafe { NSFont::preferredFontForTextStyle_options(NSFontTextStyleTitle3, &NSDictionary::new()) };
         symbol.setFont(Some(&title));
-        let name = NSTextField::labelWithString(&NSString::from_str(&localized(name)), mtm);
+        let name = NSTextField::labelWithString(&NSString::from_str(&name), mtm);
         name.setTextColor(Some(&NSColor::secondaryLabelColor()));
 
         let modifier = NSStackView::new(mtm);
@@ -100,8 +106,9 @@ impl Options {
 
         let picker_label = NSTextField::labelWithString(&NSString::from_str(&localized("Run Shade")), mtm);
         let picker = NSPopUpButton::initWithFrame_pullsDown(NSPopUpButton::alloc(mtm), NSRect::ZERO, false);
-        for (title, tag) in [("in the menu bar", IN_MENU_BAR), ("in the background", IN_BACKGROUND)] {
-            picker.addItemWithTitle(&NSString::from_str(&localized(title)));
+        let choices = [(localized("in the menu bar"), IN_MENU_BAR), (localized("in the background"), IN_BACKGROUND)];
+        for (title, tag) in choices {
+            picker.addItemWithTitle(&NSString::from_str(&title));
             if let Some(item) = picker.lastItem() {
                 item.setTag(tag);
             }
