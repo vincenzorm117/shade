@@ -3,6 +3,7 @@
 //! The app is a library with a small binary around it, so that its parts can be tested.
 
 pub mod app_delegate;
+pub mod localization;
 
 use app_delegate::AppDelegate;
 use objc2::MainThreadMarker;
