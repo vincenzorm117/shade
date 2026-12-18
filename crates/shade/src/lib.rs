@@ -8,6 +8,7 @@ pub mod login_item;
 pub mod settings;
 pub mod shortcut_controller;
 pub mod status_icon;
+pub mod status_menu_controller;
 pub mod window_controller;
 
 use app_delegate::AppDelegate;
