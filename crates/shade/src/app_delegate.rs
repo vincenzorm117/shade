@@ -1,10 +1,11 @@
 use crate::localization::localized;
+use crate::preferences::{PreferencesModel, PreferencesWindowController};
 use crate::settings::Settings;
 use crate::shortcut_controller::ShortcutController;
 use crate::status_menu_controller::StatusMenuController;
 use crate::window_controller::WindowController;
-use objc2::rc::Retained;
-use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
+use objc2::rc::{Retained, Weak};
+use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, Message, define_class, msg_send, sel};
 use objc2_app_kit::{NSApplication, NSApplicationDelegate, NSMenu, NSMenuItem};
 use objc2_foundation::{NSNotification, NSObject, NSObjectProtocol, NSString};
 use std::cell::OnceCell;
@@ -14,6 +15,7 @@ pub struct Ivars {
     settings: Settings,
     windows: Rc<WindowController>,
     status_menu: OnceCell<Retained<StatusMenuController>>,
+    preferences: OnceCell<PreferencesWindowController>,
 }
 
 define_class!(
@@ -33,9 +35,26 @@ define_class!(
             let windows = Rc::clone(&ivars.windows);
             let shortcuts = ShortcutController::new(mtm, ivars.settings.clone(), move |action| windows.perform(action));
             let windows = Rc::clone(&ivars.windows);
-            let status_menu = StatusMenuController::new(mtm, shortcuts, move |action| windows.perform(action), || {});
+            let this = Weak::from_retained(&self.retain());
+            let status_menu = StatusMenuController::new(
+                mtm,
+                Rc::clone(&shortcuts),
+                move |action| windows.perform(action),
+                move || {
+                    if let Some(preferences) = this.load().as_deref().and_then(|this| this.ivars().preferences.get()) {
+                        preferences.show();
+                    }
+                },
+            );
             status_menu.set_visible(ivars.settings.shows_status_item());
+
+            let menu = status_menu.clone();
+            let model = PreferencesModel::new(mtm, shortcuts, ivars.settings.clone(), move |is_visible| {
+                menu.set_visible(is_visible)
+            });
+            let preferences = PreferencesWindowController::new(mtm, model);
             assert!(ivars.status_menu.set(status_menu).is_ok(), "the app finishes launching once");
+            assert!(ivars.preferences.set(preferences).is_ok(), "the app finishes launching once");
             NSApplication::sharedApplication(mtm).setMainMenu(Some(&main_menu(mtm)));
         }
     }
@@ -47,6 +66,7 @@ impl AppDelegate {
             settings: Settings::new(mtm),
             windows: Rc::new(WindowController::new(mtm)),
             status_menu: OnceCell::new(),
+            preferences: OnceCell::new(),
         });
         unsafe { msg_send![super(this), init] }
     }
