@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Builds a release arm64 binary with SwiftPM and assembles a signed .app bundle.
+# Builds a release arm64 binary with Cargo and assembles a signed .app bundle.
 #
 # Usage: Scripts/build-app.sh [version] [build-number]
 # Environment:
 #   CONFIG         path to a config.env (default: Scripts/config.env)
 #   OUTPUT_DIR     where the .app is written (default: build)
 #   SIGN_IDENTITY  codesign identity (default: "-" for ad-hoc)
-#   SWIFT_BUILD_FLAGS  extra flags for `swift build` (e.g. "--build-system native")
+#   CARGO_BUILD_FLAGS  extra flags for `cargo build` (e.g. "--locked")
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -21,10 +21,12 @@ SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 APP="$OUTPUT_DIR/$APP_NAME.app"
 
 echo "==> Building $EXECUTABLE_NAME $VERSION ($BUILD) for arm64"
+TARGET=aarch64-apple-darwin
 # shellcheck disable=SC2206 # flags are intentionally word-split
-BUILD_ARGS=(-c release --arch arm64 ${SWIFT_BUILD_FLAGS:-})
-swift build "${BUILD_ARGS[@]}" --product "$EXECUTABLE_NAME"
-BIN_DIR="$(swift build "${BUILD_ARGS[@]}" --show-bin-path)"
+BUILD_ARGS=(--release --target "$TARGET" ${CARGO_BUILD_FLAGS:-})
+# The oldest macOS the binary says it runs on, as in the Info.plist.
+MACOSX_DEPLOYMENT_TARGET="$MIN_MACOS" cargo build "${BUILD_ARGS[@]}" --bin "$EXECUTABLE_NAME"
+BIN_DIR="${CARGO_TARGET_DIR:-$ROOT/target}/$TARGET/release"
 
 echo "==> Assembling $APP"
 rm -rf "$APP"
