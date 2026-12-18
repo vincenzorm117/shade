@@ -10,6 +10,7 @@ publish = false
 [workspace.dependencies]
 geometry = { path = "crates/geometry" }
 hotkey-kit = { path = "crates/hotkey-kit" }
+unified-log = { path = "crates/unified-log" }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 objc2 = "0.6"
 objc2-app-kit = "0.3"
