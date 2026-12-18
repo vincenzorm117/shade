@@ -24,8 +24,8 @@ pub fn frame(action: WindowAction, window: Rect, screen: Rect) -> Option<Rect> {
         LowerRight => cycled_width(Side::Max, Rows::Bottom, window, screen),
         NextDisplay | PreviousDisplay if fits(window, screen) => centered(window, screen),
         NextDisplay | PreviousDisplay => screen,
-        NextThird => unimplemented!("ported in a later commit"),
-        PreviousThird => unimplemented!("ported in a later commit"),
+        NextThird => third(window, 1, screen),
+        PreviousThird => third(window, -1, screen),
         Larger => unimplemented!("ported in a later commit"),
         Smaller => unimplemented!("ported in a later commit"),
         Undo | Redo => return None,
@@ -116,4 +116,19 @@ fn next_in_cycle(half: Rect, wide: Rect, narrow: Rect, window: Rect) -> Rect {
     } else {
         half
     }
+}
+
+// Thirds
+
+/// Steps through the three columns (left to right), then the three rows (top to bottom).
+fn third(window: Rect, offset: isize, screen: Rect) -> Rect {
+    let width = (screen.width() / 3.0).floor();
+    let height = (screen.height() / 3.0).floor();
+    let columns = (0..3)
+        .map(|index| Rect::new(screen.min_x() + width * f64::from(index), screen.min_y(), width, screen.height()));
+    let rows = (1..=3)
+        .map(|index| Rect::new(screen.min_x(), screen.max_y() - height * f64::from(index), screen.width(), height));
+    let slots: Vec<Rect> = columns.chain(rows).collect();
+    let Some(current) = slots.iter().position(|slot| occupies(window, *slot)) else { return slots[0] };
+    slots[(current as isize + offset).rem_euclid(slots.len() as isize) as usize]
 }

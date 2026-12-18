@@ -55,3 +55,24 @@ fn repeated_use_cycles_through_sizes() {
         }
     }
 }
+
+#[test]
+fn next_third_walks_columns_then_rows() {
+    let expected = [
+        Rect::new(100.0, 50.0, 480.0, 877.0),
+        Rect::new(580.0, 50.0, 480.0, 877.0),
+        Rect::new(1060.0, 50.0, 480.0, 877.0),
+        Rect::new(100.0, 635.0, 1441.0, 292.0),
+        Rect::new(100.0, 343.0, 1441.0, 292.0),
+        Rect::new(100.0, 51.0, 1441.0, 292.0),
+    ];
+    let mut current = WINDOW;
+    for frame in expected.into_iter().chain([expected[0]]) {
+        current = apply(WindowAction::NextThird, current);
+        assert_eq!(current, frame);
+    }
+    for frame in expected.into_iter().rev() {
+        current = apply(WindowAction::PreviousThird, current);
+        assert_eq!(current, frame);
+    }
+}
