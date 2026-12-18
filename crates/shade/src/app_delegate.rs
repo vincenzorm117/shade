@@ -1,3 +1,4 @@
+use crate::accessibility_prompt::AccessibilityPrompt;
 use crate::localization::localized;
 use crate::preferences::{PreferencesModel, PreferencesWindowController};
 use crate::settings::Settings;
@@ -14,6 +15,7 @@ use std::rc::Rc;
 pub struct Ivars {
     settings: Settings,
     windows: Rc<WindowController>,
+    accessibility_prompt: Rc<AccessibilityPrompt>,
     status_menu: OnceCell<Retained<StatusMenuController>>,
     preferences: OnceCell<PreferencesWindowController>,
 }
@@ -56,6 +58,18 @@ define_class!(
             assert!(ivars.status_menu.set(status_menu).is_ok(), "the app finishes launching once");
             assert!(ivars.preferences.set(preferences).is_ok(), "the app finishes launching once");
             NSApplication::sharedApplication(mtm).setMainMenu(Some(&main_menu(mtm)));
+            ivars.accessibility_prompt.show_if_needed();
+        }
+
+        /// Opening Shade again is the way back in when it runs without a menu.
+        #[unsafe(method(applicationShouldHandleReopen:hasVisibleWindows:))]
+        fn application_should_handle_reopen(&self, _sender: &NSApplication, _has_visible_windows: bool) -> bool {
+            let ivars = self.ivars();
+            if let Some(preferences) = ivars.preferences.get() {
+                preferences.show();
+            }
+            ivars.accessibility_prompt.show_if_needed();
+            false
         }
     }
 );
@@ -65,6 +79,7 @@ impl AppDelegate {
         let this = Self::alloc(mtm).set_ivars(Ivars {
             settings: Settings::new(mtm),
             windows: Rc::new(WindowController::new(mtm)),
+            accessibility_prompt: AccessibilityPrompt::new(mtm),
             status_menu: OnceCell::new(),
             preferences: OnceCell::new(),
         });
