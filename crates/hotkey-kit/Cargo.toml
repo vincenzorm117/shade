@@ -12,3 +12,9 @@ unified-log.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true
+
+# Carbon and Text Input Sources only work on the main thread, where the standard test
+# harness doesn't run tests.
+[[test]]
+name = "main_thread"
+harness = false
