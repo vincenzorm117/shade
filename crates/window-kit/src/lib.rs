@@ -1,5 +1,6 @@
 //! Other apps' windows: finding, moving and resizing them across displays.
 
+pub mod accessibility;
 mod screen_geometry;
 pub mod window_mover;
 
