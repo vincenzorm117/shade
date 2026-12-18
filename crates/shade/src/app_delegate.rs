@@ -1,11 +1,12 @@
+use crate::localization::localized;
 use crate::settings::Settings;
 use crate::shortcut_controller::ShortcutController;
 use crate::status_menu_controller::StatusMenuController;
 use crate::window_controller::WindowController;
 use objc2::rc::Retained;
-use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
-use objc2_app_kit::NSApplicationDelegate;
-use objc2_foundation::{NSNotification, NSObject, NSObjectProtocol};
+use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
+use objc2_app_kit::{NSApplication, NSApplicationDelegate, NSMenu, NSMenuItem};
+use objc2_foundation::{NSNotification, NSObject, NSObjectProtocol, NSString};
 use std::cell::OnceCell;
 use std::rc::Rc;
 
@@ -35,6 +36,7 @@ define_class!(
             let status_menu = StatusMenuController::new(mtm, shortcuts, move |action| windows.perform(action), || {});
             status_menu.set_visible(ivars.settings.shows_status_item());
             assert!(ivars.status_menu.set(status_menu).is_ok(), "the app finishes launching once");
+            NSApplication::sharedApplication(mtm).setMainMenu(Some(&main_menu(mtm)));
         }
     }
 );
@@ -48,4 +50,24 @@ impl AppDelegate {
         });
         unsafe { msg_send![super(this), init] }
     }
+}
+
+/// Never visible, as Shade has no menu bar of its own, but makes ⌘W work in its windows.
+fn main_menu(mtm: MainThreadMarker) -> Retained<NSMenu> {
+    let window_menu = NSMenu::new(mtm);
+    // SAFETY: Without a target, the action goes to the key window, which implements it.
+    unsafe {
+        window_menu.addItemWithTitle_action_keyEquivalent(
+            &NSString::from_str(&localized("Close")),
+            Some(sel!(performClose:)),
+            &NSString::from_str("w"),
+        );
+    }
+    let main = NSMenu::new(mtm);
+    for submenu in [NSMenu::new(mtm), window_menu] {
+        let item = NSMenuItem::new(mtm);
+        item.setSubmenu(Some(&submenu));
+        main.addItem(&item);
+    }
+    main
 }
