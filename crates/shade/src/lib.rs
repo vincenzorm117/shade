@@ -4,6 +4,7 @@
 
 pub mod app_delegate;
 pub mod localization;
+pub mod settings;
 
 use app_delegate::AppDelegate;
 use objc2::MainThreadMarker;
