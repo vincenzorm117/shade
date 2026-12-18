@@ -24,12 +24,23 @@ jobs:
           xcode="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
           sudo xcode-select --switch "$xcode"
           xcodebuild -version
-          swift --version
+
+      - name: Install the stable Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy --target aarch64-apple-darwin
+          rustup default stable
+          cargo --version
+
+      - name: Check the formatting
+        run: cargo fmt --all --check
+
+      - name: Lint
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       - name: Test
-        run: swift test
+        run: cargo test --workspace --locked
 
       - name: Build app bundle
         run: |
-          Scripts/build-app.sh 0.0.0 "${{ github.run_number }}"
+          CARGO_BUILD_FLAGS=--locked Scripts/build-app.sh 0.0.0 "${{ github.run_number }}"
           test "$(lipo -archs build/Shade.app/Contents/MacOS/Shade)" = arm64
