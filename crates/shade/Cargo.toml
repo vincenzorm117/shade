@@ -10,6 +10,9 @@ name = "Shade"
 path = "src/main.rs"
 
 [dependencies]
+block2.workspace = true
+hotkey-kit.workspace = true
+unified-log.workspace = true
 shade-core.workspace = true
 objc2.workspace = true
 objc2-app-kit.workspace = true
