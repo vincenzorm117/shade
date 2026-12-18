@@ -1,3 +1,4 @@
+use hotkey_kit::KeyCombo;
 use shade_core::{Section, WindowAction};
 use std::collections::HashSet;
 
@@ -12,6 +13,15 @@ fn sections_cover_every_action_in_menu_order() {
 fn titles_and_default_shortcuts_are_unique() {
     assert_eq!(WindowAction::ALL.map(WindowAction::title).into_iter().collect::<HashSet<_>>().len(), 18);
     assert_eq!(WindowAction::ALL.map(WindowAction::default_shortcut).into_iter().collect::<HashSet<_>>().len(), 18);
+}
+
+#[test]
+fn default_shortcuts_are_valid() {
+    for action in WindowAction::ALL {
+        let combo = KeyCombo::parse(action.default_shortcut()).unwrap();
+        assert!(combo.is_usable_as_shortcut());
+        assert_eq!(combo.to_string(), action.default_shortcut());
+    }
 }
 
 #[test]

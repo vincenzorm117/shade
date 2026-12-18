@@ -9,4 +9,5 @@ publish = false
 
 [workspace.dependencies]
 geometry = { path = "crates/geometry" }
+hotkey-kit = { path = "crates/hotkey-kit" }
 serde_json = { version = "1", features = ["float_roundtrip"] }

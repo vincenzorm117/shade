@@ -97,6 +97,7 @@ name = "shade-core"
 version = "0.0.0"
 dependencies = [
  "geometry",
+ "hotkey-kit",
  "serde_json",
 ]
 
