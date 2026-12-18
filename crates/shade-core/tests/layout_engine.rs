@@ -33,3 +33,25 @@ fn history_actions_have_no_frame() {
         assert_eq!(layout_engine::frame(action, WINDOW, SCREEN), None);
     }
 }
+
+#[test]
+fn repeated_use_cycles_through_sizes() {
+    let r = Rect::new;
+    let cycles = [
+        (WindowAction::LeftHalf, [r(100., 50., 720., 877.), r(100., 50., 960., 877.), r(100., 50., 480., 877.)]),
+        (WindowAction::RightHalf, [r(820., 50., 720., 877.), r(581., 50., 960., 877.), r(1061., 50., 480., 877.)]),
+        (WindowAction::TopHalf, [r(100., 489., 1441., 438.), r(100., 343., 1441., 584.), r(100., 635., 1441., 292.)]),
+        (WindowAction::BottomHalf, [r(100., 50., 1441., 438.), r(100., 50., 1441., 584.), r(100., 50., 1441., 292.)]),
+        (WindowAction::UpperLeft, [r(100., 489., 720., 438.), r(100., 489., 960., 438.), r(100., 489., 480., 438.)]),
+        (WindowAction::LowerLeft, [r(100., 50., 720., 438.), r(100., 50., 960., 438.), r(100., 50., 480., 438.)]),
+        (WindowAction::UpperRight, [r(820., 489., 720., 438.), r(581., 489., 960., 438.), r(1061., 489., 480., 438.)]),
+        (WindowAction::LowerRight, [r(820., 50., 720., 438.), r(581., 50., 960., 438.), r(1061., 50., 480., 438.)]),
+    ];
+    for (action, expected) in cycles {
+        let mut current = WINDOW;
+        for frame in expected.into_iter().chain([expected[0]]) {
+            current = apply(action, current);
+            assert_eq!(current, frame, "{action:?}");
+        }
+    }
+}
