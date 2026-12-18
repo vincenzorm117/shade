@@ -3,4 +3,4 @@
 pub mod key;
 mod key_combo;
 
-pub use key_combo::{KeyCombo, Modifiers};
+pub use key_combo::{KeyCombo, Modifiers, ParseKeyComboError};
