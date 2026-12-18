@@ -7,6 +7,7 @@ pub mod localization;
 pub mod login_item;
 pub mod settings;
 pub mod shortcut_controller;
+pub mod status_icon;
 pub mod window_controller;
 
 use app_delegate::AppDelegate;
