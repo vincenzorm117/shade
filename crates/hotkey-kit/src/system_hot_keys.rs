@@ -1,0 +1,88 @@
+//! The keyboard shortcuts macOS itself uses, as set in System Settings › Keyboard.
+
+use crate::key::{self, code};
+use crate::{KeyCombo, Modifiers};
+
+/// One of the system's shortcuts, as `CopySymbolicHotKeys` describes it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SymbolicHotKey {
+    pub is_enabled: bool,
+    pub key_code: i64,
+    /// A Carbon modifier mask.
+    pub modifiers: i64,
+}
+
+impl SymbolicHotKey {
+    /// Whether this shortcut is enabled and uses `combo`.
+    pub fn matches(&self, combo: KeyCombo) -> bool {
+        if !self.is_enabled || self.key_code != i64::from(combo.key_code) {
+            return false;
+        }
+        // Arrows and function keys always carry the Fn flag. On any other key it means that
+        // Fn must be held, which no `KeyCombo` can match.
+        let requires_fn = self.modifiers & FN_MASK != 0 && !implies_fn(combo.key_code);
+        !requires_fn && Modifiers::from_carbon(self.modifiers) == combo.modifiers
+    }
+}
+
+const FN_MASK: i64 = 1 << 17;
+
+fn implies_fn(key_code: u16) -> bool {
+    const KEYS: [u16; 10] = [
+        code::LEFT_ARROW,
+        code::RIGHT_ARROW,
+        code::UP_ARROW,
+        code::DOWN_ARROW,
+        code::HOME,
+        code::END,
+        code::PAGE_UP,
+        code::PAGE_DOWN,
+        code::FORWARD_DELETE,
+        code::HELP,
+    ];
+    key::is_function_key(key_code) || KEYS.contains(&key_code)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::Value;
+
+    const CONTROL_KEY: i64 = 4096;
+    const CMD_KEY: i64 = 256;
+
+    fn entry(key_code: u16, modifiers: i64, is_enabled: bool) -> SymbolicHotKey {
+        SymbolicHotKey { is_enabled, key_code: i64::from(key_code), modifiers }
+    }
+
+    #[test]
+    fn system_shortcuts_match_only_when_enabled_and_equal() {
+        let left = KeyCombo::parse("ctrl+left").unwrap();
+        assert!(entry(code::LEFT_ARROW, CONTROL_KEY | 1 << 17, true).matches(left));
+        assert!(!entry(code::LEFT_ARROW, CONTROL_KEY | 1 << 17, false).matches(left));
+        assert!(!entry(code::LEFT_ARROW, CMD_KEY, true).matches(left));
+        let letter = KeyCombo::parse("ctrl+f").unwrap();
+        assert!(entry(code::ANSI_F, CONTROL_KEY, true).matches(letter));
+        assert!(!entry(code::ANSI_F, CONTROL_KEY | 1 << 17, true).matches(letter));
+    }
+
+    #[test]
+    fn system_shortcuts_match_as_in_swift() {
+        let fixture: Value = serde_json::from_str(include_str!("../tests/fixtures/keys.json")).unwrap();
+        for key in fixture["keys"].as_array().unwrap() {
+            let key_code = key["code"].as_u64().unwrap() as u16;
+            assert_eq!(implies_fn(key_code), key["impliesFn"].as_bool().unwrap(), "{key_code}");
+        }
+        let cases = fixture["system"].as_array().unwrap();
+        assert_eq!(cases.len(), 168);
+        for case in cases {
+            let hot_key = SymbolicHotKey {
+                is_enabled: case["enabled"].as_bool().unwrap(),
+                key_code: case["code"].as_i64().unwrap(),
+                modifiers: case["mask"].as_i64().unwrap(),
+            };
+            let combo = KeyCombo::parse(case["combo"].as_str().unwrap()).unwrap();
+            assert_eq!(hot_key.matches(combo), case["matches"].as_bool().unwrap(), "{case}");
+        }
+    }
+}

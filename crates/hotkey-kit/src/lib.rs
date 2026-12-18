@@ -4,6 +4,7 @@ mod json;
 pub mod key;
 mod key_combo;
 mod shortcut_store;
+pub mod system_hot_keys;
 
 pub use json::JsonError;
 pub use key_combo::{KeyCombo, Modifiers, ParseKeyComboError};
