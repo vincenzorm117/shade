@@ -20,6 +20,8 @@ let package = Package(
             dependencies: ["HotKeyKit", "WindowKit", "ShadeCore"],
             exclude: ["Resources"]
         ),
+        // Writes golden data for the Rust port: swift run Fixtures crates
+        .executableTarget(name: "Fixtures", dependencies: ["HotKeyKit", "WindowKit", "ShadeCore"]),
         .testTarget(name: "HotKeyKitTests", dependencies: ["HotKeyKit"]),
         .testTarget(name: "WindowKitTests", dependencies: ["WindowKit"]),
         .testTarget(name: "ShadeCoreTests", dependencies: ["ShadeCore", "HotKeyKit"]),
